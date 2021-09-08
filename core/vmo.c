@@ -10,15 +10,16 @@ class_impl(vmobject_t, kobject_t){};
 
 void vmo_init(vmobject_t *vmo, vmo_type_t type, size_t len, paddr_t paddr)
 {
-    len = PGROUNDUP(len);
-    vmo->size = len;
+    size_t page_number = PGROUNDUP(len) >> PAGE_SHIFT;
+
+    vmo->size = page_number * PAGE_SIZE;
     vmo->type = type;
 
     /* for a VMO_DATA, the user will use it soon (we expect) */
     if (type == VMO_DATA)
     {
         /* kmalloc(>2048) returns continous physical pages */
-        vmo->start = (paddr_t)malloc(len);
+        vmo->start = (paddr_t)alloc_page(page_number);
     }
     else if (type == VMO_DEVICE)
     {
@@ -117,7 +118,7 @@ int sys_vmo_read(u64_t slot, u64_t offset, u64_t user_ptr, u64_t len)
     return read_write_vmo(slot, offset, user_ptr, len, READ_PMO);
 }
 
-int sys_vmo_map(u64_t target_process_slot, u64_t slot, u64_t addr, u64_t prot, u64_t flags)
+void *sys_vmo_map(u64_t slot, u64_t addr, u64_t prot, u64_t flags)
 {
     vmspace_t *vmspace;
     vmobject_t *vmo;
@@ -131,34 +132,30 @@ int sys_vmo_map(u64_t target_process_slot, u64_t slot, u64_t addr, u64_t prot, u
         goto out_fail;
     }
 
-    /* map the vmo to the target process */
-    target_process = dynamic_cast(process_t)(slot_get(process_self(), target_process_slot));
+    vmspace = dynamic_cast(vmspace_t)(slot_get(process_self(), VMSPACE_OBJ_ID));
 
-    if (!target_process)
+    if (addr == NULL)
+    {
+        addr = vmspace_find_unmaped(vmspace, vmo->size);
+
+        if (addr == NULL)
+        {
+            LOGE("Unable to find free address space");
+            r = -1;
+            goto out_fail;
+        }
+    }
+
+    bool_t ret = vmspace_map_range_user(vmspace, addr, vmo->size, prot, flags, vmo);
+
+    if (!ret)
     {
         r = -1;
         goto out_fail;
     }
 
-    vmspace = dynamic_cast(vmspace_t)(slot_get(target_process, VMSPACE_OBJ_ID));
-
-    r = vmspace_map_range_user(vmspace, addr, vmo->size, prot, flags, vmo);
-    if (r != 0)
-    {
-        r = -1;
-        goto out_fail;
-    }
-
-    /*
-	 * when a process maps a vmo to others,
-	 * this func returns the new_cap in the target process.
-	 */
-    if (target_process != process_self())
-        /* if using cap_move, we need to consider remove the mappings */
-        r = slot_copy(process_self(), target_process, slot);
-    else
-        r = 0;
-
+    return addr;
 out_fail:
+    LOGE("Failed to exec vmo_map");
     return r;
 }

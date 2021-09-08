@@ -838,13 +838,13 @@ void mm_info(void *mm, size_t *mused, size_t *mfree)
 
 static void *__heap_pool = NULL;
 
-void memory_read_meminfo(size_t * mused, size_t * mfree)
+void memory_read_meminfo(size_t *mused, size_t *mfree)
 {
-	if(__heap_pool)
-	{
-		if(mused && mfree)
-			tlsf_info(mm_get(__heap_pool), mused, mfree);
-	}
+    if (__heap_pool)
+    {
+        if (mused && mfree)
+            tlsf_info(mm_get(__heap_pool), mused, mfree);
+    }
 }
 
 void *malloc(size_t size)
@@ -854,6 +854,11 @@ void *malloc(size_t size)
     if (__heap_pool)
     {
         m = tlsf_malloc(__heap_pool, size);
+
+        if (m == NULL)
+        {
+            printf("Exception: out of memory!!!");
+        }
         return m;
     }
     return NULL;
@@ -906,7 +911,7 @@ void do_init_mem(void)
     size_t heap_size = 2 * 1024 * 1024;
 
     int slot = usys_vmo_create(heap_size, VMO_DATA);
-    usys_vmo_map(0, slot, (u64_t)&__heap_start, VM_READ | VM_WRITE, 0);
+    usys_vmo_map(slot, (u64_t)&__heap_start, VM_READ | VM_WRITE, 0);
     memset(&__heap_start, 0, heap_size);
     // printf doesn't work for now
     // printf("alloc HEAP: [%x ~ %x]\n", (u64_t)&__heap_start, (u64_t)&__heap_start + heap_size - 1);

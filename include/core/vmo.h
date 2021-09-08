@@ -29,4 +29,4 @@ void vmo_init(vmobject_t *vmo, vmo_type_t type, size_t len, paddr_t paddr);
 int sys_vmo_create(u64_t size, u64_t type);
 int sys_vmo_write(u64_t slot, u64_t offset, u64_t user_ptr, u64_t len);
 int sys_vmo_read(u64_t slot, u64_t offset, u64_t user_ptr, u64_t len);
-int sys_vmo_map(u64_t target_process_slot, u64_t slot, u64_t addr, u64_t prot, u64_t flags);
+void *sys_vmo_map(u64_t slot, u64_t addr, u64_t prot, u64_t flags);

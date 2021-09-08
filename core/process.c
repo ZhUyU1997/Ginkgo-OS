@@ -93,7 +93,36 @@ constructor(process_t)
 	this->slot_table.slots = calloc(1, MAX_SLOTS_SIZE * sizeof(kobject_t *));
 }
 
-static paddr_t load_binary(vmspace_t *vmspace, const char *file, vaddr_t addr)
+vaddr_t prepare_env(paddr_t paddr, vaddr_t vaddr)
+{
+	struct info_t
+	{
+		u64_t argc;
+		u64_t argv;
+		u64_t envp;
+		char *_argv[2];
+		char *_envp[1];
+		char s[2][20];
+	};
+
+	vaddr -= sizeof(struct info_t);
+	paddr -= sizeof(struct info_t);
+
+	struct info_t info = {
+		.s = {"/test", "test args"},
+		.envp = {NULL},
+	};
+
+	info.argc = 2;
+	info.argv = offsetof(struct info_t, _argv) + vaddr;
+	info.envp = offsetof(struct info_t, _envp) + vaddr;
+	info._argv[0] = offsetof(struct info_t, s[0]) + vaddr;
+	info._argv[1] = offsetof(struct info_t, s[1]) + vaddr;
+	memcpy((void *)(paddr), (void *)(&info), sizeof(struct info_t));
+	return vaddr;
+}
+
+static paddr_t load_binary(process_t *process, vmspace_t *vmspace, const char *file, vaddr_t addr)
 {
 	int fd = vfs_open(file, O_RDONLY, 0);
 
@@ -103,56 +132,25 @@ static paddr_t load_binary(vmspace_t *vmspace, const char *file, vaddr_t addr)
 	struct vfs_stat_t st;
 	vfs_fstat(fd, &st);
 	int page_num = (st.st_size + PAGE_SIZE - 1) >> PAGE_SHIFT;
-	void *buf = alloc_page(page_num);
+	vmobject_t *bin_vmo = vmo_create(page_num * PAGE_SIZE, VMO_DATA);
+	void *buf = bin_vmo->start;
+
 	LOGI("size:" $((int)st.st_size));
 	LOGI("buf:" $(buf));
 
 	vfs_read(fd, buf, st.st_size);
 
-	map_range_in_pgtbl(vmspace->pgtbl, addr, (paddr_t)buf, page_num * PAGE_SIZE, PTE_R | PTE_W | PTE_X | PTE_U);
-    LOGD("User Space: [" $(addr) " ~ " $(addr + page_num * PAGE_SIZE - 1) "]");
+	slot_alloc_install(process, bin_vmo);
+
+	bool_t ret = vmspace_map_range_user(vmspace, addr, page_num * PAGE_SIZE, PROT_WRITE | PROT_READ | PROT_EXEC, 0, bin_vmo);
+	LOGD("User Space: [" $(addr) " ~ " $(addr + page_num * PAGE_SIZE - 1) "]");
 
 	return (paddr_t)addr;
 }
 
-vaddr_t prepare_env(vaddr_t top)
-{
-	{
-		char s[2][20] = {"/test", "test args"};
-		top -= sizeof(s);
-		memcpy((void *)top, &s, sizeof(s));
-	}
-	char *s = (char *)top;
-
-	{
-		char *envp[1] = {NULL};
-		top -= sizeof(envp);
-		memcpy((void *)top, &envp, sizeof(envp));
-	}
-	char *envp = (char *)top;
-
-	{
-		char *argv[2] = {s, s + 20};
-		top -= sizeof(argv);
-		memcpy((void *)top, &argv, sizeof(argv));
-	}
-
-	char **argv = (char **)top;
-
-	top -= sizeof(u64_t);
-	*((u64_t *)top) = (u64_t)envp;
-
-	top -= sizeof(u64_t);
-	*((u64_t *)top) = (u64_t)argv;
-
-	top -= sizeof(u64_t);
-	*((u64_t *)top) = 1;
-	return top;
-}
-
 process_t *launch_user_init(process_t *parent, const char *filename)
 {
-	LOGD("launch ["$(filename)"]");
+	LOGD("launch [" $(filename) "]");
 
 	process_t *process = new (process_t);
 	vmspace_t *vmspace = new (vmspace_t);
@@ -163,7 +161,7 @@ process_t *launch_user_init(process_t *parent, const char *filename)
 	slot_alloc_install(process, process);
 	slot_alloc_install(process, vmspace);
 
-	paddr_t pc = load_binary(vmspace, filename, 0x20000000UL);
+	paddr_t pc = load_binary(process, vmspace, filename, 0x20000000UL);
 
 	if (!pc)
 	{
@@ -172,10 +170,16 @@ process_t *launch_user_init(process_t *parent, const char *filename)
 	}
 
 	int pagecount = 16;
-	vaddr_t ustack = (vaddr_t)alloc_page(pagecount);
-	map_range_in_pgtbl(vmspace->pgtbl, ustack, ustack, PGSIZE * pagecount, PTE_R | PTE_W | PTE_U);
+	size_t stack_size = PGSIZE * pagecount;
+	vaddr_t ustack = vmspace->user_end + 1 - stack_size;
+	LOGI("ustack:" $(ustack));
 
-	vaddr_t sp = prepare_env(ustack + PGSIZE * pagecount);
+	vmobject_t *ustack_vmo = vmo_create(PGSIZE * pagecount, VMO_DATA);
+	slot_alloc_install(process, ustack_vmo);
+
+	bool_t ret = vmspace_map_range_user(vmspace, ustack, stack_size, PROT_WRITE | PROT_READ, 0, ustack_vmo);
+
+	vaddr_t sp = prepare_env(ustack_vmo->start + ustack_vmo->size, ustack + +ustack_vmo->size);
 	thread_t *thread = thread_create(process, (void *)sp, (void *)pc, NULL);
 
 	thread_resume(thread);

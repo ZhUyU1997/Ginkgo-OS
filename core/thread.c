@@ -29,7 +29,7 @@ extern pagetable_t kernel_pagetable;
 
 void task_mapstacks(thread_t *thread)
 {
-    map_range_in_pgtbl(thread->vmspace->pgtbl, thread->kstack, thread->kstack, thread->sz, PTE_R | PTE_W);
+    // map_range_in_pgtbl(thread->vmspace->pgtbl, thread->kstack, thread->kstack, thread->sz, PTE_R | PTE_W);
 }
 
 static void task_helper()
