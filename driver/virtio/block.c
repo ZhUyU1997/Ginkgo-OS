@@ -94,6 +94,7 @@ static void free_desc(struct vring_desc *desc, void *data)
 
 static void irq_handler(void *data)
 {
+    LOGI();
     virtio_block_t *vblk = (virtio_block_t *)data;
     struct virtio_mmio_desc_t *desc = vblk->desc;
     virtio_mmio_interrupt_ack(desc);

@@ -57,6 +57,17 @@ ktime_t usys_deadline_after(kduration_t nanoseconds);
 void usys_yield();
 int usys_futex_wait(u32_t *uaddr, u32_t val);
 int usys_futex_wake(u32_t *uaddr);
+
+struct kobj_poll_desc_t
+{
+    int slot;
+    uint32_t signals;
+    uint32_t rsignals;
+};
+
+void usys_object_wait_many(struct kobj_poll_desc_t *desc, int nr);
+void usys_object_signal(int slot, uint32_t set_mask, uint32_t clear_mask);
+
 u64_t usys_block_read(u8_t *buf, u64_t offset, u64_t count);
 u64_t usys_block_write(u8_t *buf, u64_t offset, u64_t count);
 u64_t usys_block_capacity();
@@ -66,3 +77,4 @@ u64_t usys_block_count();
 u64_t usys_framebuffer_create(u64_t addr);
 void usys_framebuffer_get_info(uint32_t *width, uint32_t *height, uint32_t *stride);
 void usys_framebuffer_present();
+int usys_event_create();

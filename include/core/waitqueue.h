@@ -2,7 +2,6 @@
 
 #include <list.h>
 #include <spinlock.h>
-#include <task.h>
 
 typedef struct wait_queue_entry wait_queue_entry_t;
 int autoremove_wake_function(struct wait_queue_entry *wq_entry);
@@ -24,12 +23,18 @@ typedef struct wait_queue_head
 
 void init_waitqueue_head(struct wait_queue_head *wq_head);
 void init_wait_entry(struct wait_queue_entry *wq_entry);
+void init_waitqueue_func_entry(struct wait_queue_entry *wq_entry, wait_queue_func_t func);
+
 void prepare_to_wait_queue(struct wait_queue_head *wq_head, struct wait_queue_entry *wq_entry);
 void add_wait_queue(struct wait_queue_head *wq_head, struct wait_queue_entry *wq_entry);
 void remove_wait_queue(struct wait_queue_head *wq_head, struct wait_queue_entry *wq_entry);
 void wake_up(struct wait_queue_head *wq_head);
 
-#define wait_event(wq_head, condition)                 \
+typedef struct thread_t thread_t;
+thread_t *thread_self(void);
+void thread_suspend(thread_t *);
+
+#define __wait_event(wq_head, condition, cmd)          \
     do                                                 \
     {                                                  \
         if (condition)                                 \
@@ -42,7 +47,9 @@ void wake_up(struct wait_queue_head *wq_head);
             prepare_to_wait_queue(wq_head, &wq_entry); \
             if (condition)                             \
                 break;                                 \
-            thread_resume(thread_self());              \
+            cmd;                                       \
         }                                              \
         remove_wait_queue(wq_head, &wq_entry);         \
     } while (0)
+
+#define wait_event(wq_head, condition) __wait_event(wq_head, condition, thread_suspend(thread_self()))

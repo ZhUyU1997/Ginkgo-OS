@@ -5,20 +5,201 @@
 #include <malloc.h>
 #include <ipc.h>
 #include <gato/render.h>
+#include <list.h>
 
-// typedef int wid_t;
-// wid_t wm_window_create(int x, int y, unsigned int width, unsigned int height);
-// void wm_window_destory(wid_t id);
-// void wm_window_config_set(wid_t id);
-// void wm_window_config_get(wid_t id);
+typedef int wid_t;
 
-static void draw_logo(surface_t *base)
+struct window_config_t
 {
-    surface_clear(base, (color_t){255, 255, 255, 255}, 0, 0, base->width, base->height);
-    draw_svg(base, "M135.422 298.027C135.372 301.487 140.134 305.639 140.134 305.639C140.134 305.639 146.534 313.927 144.173 299.284C141.812 284.641 166.115 211.848 194.532 191.225C222.949 170.603 335.232 153.712 318.381 121.817C301.53 89.921 276.275 66.787 264.472 68.125C252.669 69.4631 220.275 114.654 220.275 114.654C220.275 114.654 247.815 56.6292 234.902 43.9376C221.99 31.246 153.982 38.3774 150.676 58.2741C147.37 78.1708 183.995 174.457 171.431 209.06C158.867 243.664 135.473 294.566 135.422 298.027Z",
-             331, 338, 331, 338, (640 - 331) / 2, (480 - 338) / 2, RGB(0x8EAB7D));
-    draw_svg(base, "M179.86 325.388C179.079 329.342 172.812 332.909 172.812 332.909C172.812 332.909 163.734 340.788 169.885 324.682C176.036 308.576 166.783 219.702 140.364 189.262C113.946 158.823 -6.06383 112.144 20.2748 79.9217C46.6135 47.6994 80.1209 27.5129 92.8416 31.9212C105.562 36.3295 130.434 95.732 130.434 95.732C130.434 95.732 114.031 22.8935 131.372 11.5886C148.713 0.283645 222.15 25.0256 220.991 48.5024C219.832 71.9791 156.066 172.732 161.582 215.227C167.098 257.722 180.641 321.433 179.86 325.388Z",
-             331, 338, 331, 338, (640 - 331) / 2, (480 - 338) / 2, ARGB(0xC16EE028));
+    int x, y, width, height;
+};
+
+typedef struct window_t
+{
+    struct list_head node;
+    struct window_config_t config;
+    int vmo;
+    surface_t surface[1];
+    color_t bg;
+} window_t;
+
+#define WM_MAX_ID 256
+
+struct window_manager_t
+{
+    struct list_head win_list;
+    struct window_t *win_ids[WM_MAX_ID];
+    surface_t base[1];
+} wm = {};
+
+void wm_init(surface_t *base)
+{
+    wm.base[0] = *base;
+    init_list_head(&wm.win_list);
+}
+
+void wm_update_rect(int x, int y, int w, int h)
+{
+}
+
+void wm_flush(color_t bg)
+{
+    surface_clear(wm.base, bg, 0, 0, wm.base->width, wm.base->height);
+
+    window_t *win;
+    list_for_each_entry(win, &wm.win_list, node)
+    {
+        printf("%p %p", wm.base, win->surface);
+        surface_blit(wm.base, win->surface, win->config.x, win->config.y);
+    }
+}
+
+static wid_t wid_alloc(window_t *w)
+{
+    wid_t id = -1;
+
+    for (wid_t i = 0; i < WM_MAX_ID; i++)
+    {
+        if (wm.win_ids[i] == NULL)
+        {
+            id = i;
+            wm.win_ids[i] = w;
+            break;
+        }
+    }
+
+    return id;
+}
+
+static void wid_free(wid_t id)
+{
+    if (id < WM_MAX_ID)
+    {
+        if (wm.win_ids[id])
+        {
+            wm.win_ids[id] = NULL;
+        }
+    }
+}
+
+static window_t *win_get(wid_t id)
+{
+    if (id < WM_MAX_ID)
+    {
+        return wm.win_ids[id];
+    }
+    return NULL;
+}
+
+wid_t wm_window_create(int x, int y, int width, int height, color_t bg)
+{
+    window_t *w = malloc(sizeof(window_t));
+
+    w->config.x = x;
+    w->config.y = y;
+    w->config.width = width;
+    w->config.height = height;
+    w->bg = bg;
+    w->vmo = usys_vmo_create(width * height * sizeof(color_t), VMO_DATA);
+    init_list_head(&w->node);
+
+    color_t *pixel = (color_t *)usys_vmo_map(w->vmo, NULL, VM_READ | VM_WRITE, 0);
+    surface_wrap(w->surface, pixel, width, height);
+    surface_clear(w->surface, bg, 0, 0, width, height);
+    return wid_alloc(w);
+}
+
+void wm_window_destory(wid_t id)
+{
+    window_t *w = win_get(id);
+
+    if (w)
+    {
+        surface_free(w->surface);
+        free(w);
+        wid_free(id);
+    }
+}
+
+bool_t wm_window_config_set(wid_t id, struct window_config_t *config)
+{
+    window_t *w = win_get(id);
+
+    if (!w)
+        return FALSE;
+
+    w->config = *config;
+    return TRUE;
+}
+
+bool_t wm_window_config_get(wid_t id, struct window_config_t *config)
+{
+    window_t *w = win_get(id);
+
+    if (!w)
+        return FALSE;
+    *config = w->config;
+    return TRUE;
+}
+
+bool_t wm_window_show(wid_t id)
+{
+    window_t *w = win_get(id);
+
+    if (!w)
+        return FALSE;
+
+    list_add_tail(&w->node, &wm.win_list);
+    return TRUE;
+}
+
+bool_t wm_window_hide(wid_t id)
+{
+    window_t *w = win_get(id);
+
+    if (!w)
+        return FALSE;
+
+    list_del_init(&w->node);
+    return TRUE;
+}
+
+static void draw_win_framewire(wid_t id)
+{
+    window_t *win = win_get(id);
+    draw_rectangle(win->surface, 2, 2, win->config.width - 3, win->config.height - 3, 10,
+                   (style_t){
+                       fill_color : RGB(0xe0dfe7),
+                       border_radius : {1, 1, 1, 1},
+                       stroke_color : RGB(0x555555),
+                       stroke_width : 1
+                   });
+    draw_circle(win->surface, 20, 20, 6, (style_t){
+        fill_color : RGB(0xff5f58)
+    });
+    draw_circle(win->surface, 35, 20, 6, (style_t){
+        fill_color : RGB(0xfbbd2f)
+    });
+    draw_circle(win->surface, 50, 20, 6, (style_t){
+        fill_color : RGB(0x27c942)
+    });
+}
+
+static void draw_wins(surface_t *base)
+{
+    wid_t id0 = wm_window_create(50, 50, 250, 180, ARGB(0));
+    wid_t id1 = wm_window_create(250, 150, 250, 180, ARGB(0));
+    wid_t id2 = wm_window_create(150, 200, 250, 180, ARGB(0));
+
+    draw_win_framewire(id0);
+    draw_win_framewire(id1);
+    draw_win_framewire(id2);
+
+    wm_window_show(id0);
+    wm_window_show(id1);
+    wm_window_show(id2);
+
+    wm_flush(RGB(0x8e3a81));
 }
 
 static int exit_flag = 0;
@@ -33,8 +214,23 @@ int main(int argc, char **argv)
 
     surface_t *base = &(surface_t){0};
     surface_wrap(base, (color_t *)addr, width, height);
-    draw_logo(base);
+    wm_init(base);
+
+    draw_wins(base);
+
     usys_framebuffer_present();
+
+    int event = usys_event_create();
+
+    while (1)
+    {
+        struct kobj_poll_desc_t desc = {
+            .slot = event,
+            .signals = 1,
+        };
+        usys_object_wait_many(&desc, 1);
+        printf("[Wake up]");
+    }
 
     while (exit_flag != 1)
         usys_yield();

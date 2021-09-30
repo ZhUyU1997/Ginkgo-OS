@@ -15,6 +15,7 @@
 #include <core/semaphore.h>
 #include <core/waitqueue.h>
 #include <core/events.h>
+#include <core/event.h>
 
 #define NUM_MOUSE_KEY_SUPPORTED 3
 #define NUM_MOUSE_REL_SUPPORTED 2
@@ -152,13 +153,18 @@ void virtio_mouse_handle_key_event(uint16 code, uint32 value)
 
 void virtio_mouse_handle_rel_event(uint16 code, uint32 value)
 {
+    struct event_t e;
+	e.type = EVENT_TYPE_MOUSE_MOVE;
+
     switch (code)
     {
     case REL_X:
         LOGI("x:" $(value));
+        e.e.mouse_move.x = value;
         break;
     case REL_Y:
         LOGI("y:" $(value));
+        e.e.mouse_move.y = value;
         break;
     case REL_WHEEL:
         LOGI("wheel:" $(value));
@@ -167,6 +173,7 @@ void virtio_mouse_handle_rel_event(uint16 code, uint32 value)
         LOGI("code " $(code) " not recognized");
         return;
     }
+    push_event(&e);
 }
 
 void virtio_mouse_handle_event(struct virtio_input_event *b)

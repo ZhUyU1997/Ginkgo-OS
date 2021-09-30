@@ -25,15 +25,18 @@
 #define __NR_yield 23
 #define __NR_futex_wait 24
 #define __NR_futex_wake 25
-#define __NR_block_read 26
-#define __NR_block_write 27
-#define __NR_block_capacity 28
-#define __NR_block_size 29
-#define __NR_block_count 30
-#define __NR_framebuffer_create 31
-#define __NR_framebuffer_get_info 32
-#define __NR_framebuffer_present 33
-#define __NR_syscalls 34
+#define __NR_object_wait_many 26
+#define __NR_object_signal 27
+#define __NR_block_read 28
+#define __NR_block_write 29
+#define __NR_block_capacity 30
+#define __NR_block_size 31
+#define __NR_block_count 32
+#define __NR_framebuffer_create 33
+#define __NR_framebuffer_get_info 34
+#define __NR_framebuffer_present 35
+#define __NR_event_create 36
+#define __NR_syscalls 37
 
 #ifdef SYSCALL_IMPL
 
@@ -63,6 +66,8 @@ extern void sys_deadline_after();
 extern void sys_yield();
 extern void sys_futex_wait();
 extern void sys_futex_wake();
+extern void sys_object_wait_many();
+extern void sys_object_signal();
 extern void sys_block_read();
 extern void sys_block_write();
 extern void sys_block_capacity();
@@ -71,6 +76,7 @@ extern void sys_block_count();
 extern void sys_framebuffer_create();
 extern void sys_framebuffer_get_info();
 extern void sys_framebuffer_present();
+extern void sys_event_create();
 
 void *sys_call_table[__NR_syscalls] = {
 	[__NR_ni_syscall] = sys_ni_syscall,
@@ -99,6 +105,8 @@ void *sys_call_table[__NR_syscalls] = {
 	[__NR_yield] = sys_yield,
 	[__NR_futex_wait] = sys_futex_wait,
 	[__NR_futex_wake] = sys_futex_wake,
+	[__NR_object_wait_many] = sys_object_wait_many,
+	[__NR_object_signal] = sys_object_signal,
 	[__NR_block_read] = sys_block_read,
 	[__NR_block_write] = sys_block_write,
 	[__NR_block_capacity] = sys_block_capacity,
@@ -107,5 +115,6 @@ void *sys_call_table[__NR_syscalls] = {
 	[__NR_framebuffer_create] = sys_framebuffer_create,
 	[__NR_framebuffer_get_info] = sys_framebuffer_get_info,
 	[__NR_framebuffer_present] = sys_framebuffer_present,
+	[__NR_event_create] = sys_event_create,
 };
 #endif

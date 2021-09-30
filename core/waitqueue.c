@@ -18,6 +18,13 @@ void init_wait_entry(struct wait_queue_entry *wq_entry)
 	init_list_head(&wq_entry->entry);
 }
 
+void init_waitqueue_func_entry(struct wait_queue_entry *wq_entry, wait_queue_func_t func)
+{
+	wq_entry->priv = thread_self();
+	wq_entry->func = func;
+	init_list_head(&wq_entry->entry);
+}
+
 int default_wake_function(wait_queue_entry_t *curr)
 {
 	thread_t *task = curr->priv;

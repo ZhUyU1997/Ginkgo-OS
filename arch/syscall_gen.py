@@ -27,6 +27,8 @@ syscall_table = [
     "yield",
     "futex_wait",
     "futex_wake",
+    "object_wait_many",
+    "object_signal",
     # private syscall
     "block_read",
     "block_write",
@@ -36,6 +38,7 @@ syscall_table = [
     "framebuffer_create",
     "framebuffer_get_info",
     "framebuffer_present",
+    "event_create",
 ]
 
 print("#pragma once")

@@ -12,7 +12,9 @@ static inline struct thread_t *scheduler_next_ready_task()
 {
     if (list_empty(&ready))
     {
-        PANIC("empty thread list");
+        LOGW("empty thread list");
+        // If no thread is available, return the current thread
+        return NULL;
     }
 
     struct list_head *list = ready.next;
@@ -56,10 +58,21 @@ void schedule_to(thread_t *thread)
 
 void schedule()
 {
-    spin_lock(&sched_lock);
+    irq_flags_t flags;
+    spin_lock_irqsave(&sched_lock, flags);
 
     thread_t *current = thread_self();
     thread_clear_sched_flag(current);
+
+    thread_t *thread = scheduler_next_ready_task();
+
+    if (thread == NULL)
+    {
+        spin_unlock_irqrestore(&sched_lock, flags);
+        return;
+    }
+
+    scheduler_dequeue_task(thread);
 
     if (current->status == TASK_STATUS_SUSPEND || current->status == TASK_STATUS_EXIT)
     {
@@ -70,20 +83,17 @@ void schedule()
         scheduler_enqueue_task(current);
     }
 
-    thread_t *thread = scheduler_next_ready_task();
-    scheduler_dequeue_task(thread);
-
     thread_t *old = current;
 
     current = thread_self_set(thread);
 
     current->status = TASK_STATUS_RUNNING;
-    // LOGI($(old)" -> "$(current));
+    // LOGI($(old)"["$(old->name)"]" " -> " $(current) "["$(current->name)"]");
 
-    spin_unlock(&sched_lock);
+    spin_unlock_irqrestore(&sched_lock, flags);
 
     switch_mm(current);
-    switch_to(old, current, old);    // old is previous task afterswitch
+    switch_to(old, current, old); // old is previous task afterswitch
 
     if (old->status == TASK_STATUS_EXIT)
     {

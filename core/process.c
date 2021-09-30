@@ -181,7 +181,9 @@ process_t *launch_user_init(process_t *parent, const char *filename)
 
 	vaddr_t sp = prepare_env(ustack_vmo->start + ustack_vmo->size, ustack + +ustack_vmo->size);
 	thread_t *thread = thread_create(process, (void *)sp, (void *)pc, NULL);
+	thread->name = filename;
 
+	LOGD("thread "$(thread)"["$(filename)"]");
 	thread_resume(thread);
 
 	return process;

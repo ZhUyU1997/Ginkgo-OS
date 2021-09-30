@@ -3,6 +3,11 @@
 #include <core/errno.h>
 #include <core/time.h>
 #include <core/kobject.h>
+#include <core/waitqueue.h>
+#include <task.h>
+#include <uaccess.h>
+#include <malloc.h>
+#include <log.h>
 
 #include <list.h>
 #include <atomic.h>
@@ -11,4 +16,95 @@ class_impl(kobject_t){
     .refcount = (atomic_t){
         .counter = 0,
     },
+    .signals = 0,
 };
+
+constructor(kobject_t)
+{
+    init_waitqueue_head(&this->queue);
+}
+
+static void init_poll_wqueue(struct kobj_poll_wqueue_t *wqueue, struct kobj_poll_desc_t *desc, int nr)
+{
+    wqueue->poll_thread = thread_self();
+    wqueue->desc = calloc(1, sizeof(struct kobj_poll_desc_t) * nr);
+    copy_from_user(wqueue->desc, desc, sizeof(struct kobj_poll_desc_t) * nr);
+    wqueue->entries = malloc(sizeof(struct kobj_wait_queue_entry_t) * nr);
+}
+
+static void free_poll_wqueue(struct kobj_poll_wqueue_t *wqueue)
+{
+    free(wqueue->desc);
+    free(wqueue->entries);
+}
+
+static int kobj_poll_wake(struct wait_queue_entry *wq_entry)
+{
+    struct kobj_wait_queue_entry_t *kentry = container_of(wq_entry, struct kobj_wait_queue_entry_t, wq_entry);
+    return autoremove_wake_function(wq_entry);
+}
+
+void sys_object_wait_many(struct kobj_poll_desc_t *desc, int nr)
+{
+    struct kobj_poll_wqueue_t wqueue;
+    init_poll_wqueue(&wqueue, desc, nr);
+
+    int count = 0;
+    int null_poll_count = 0;
+
+    for (;;)
+    {
+        for (int i = 0; i < nr; i++)
+        {
+            kobject_t *obj = dynamic_cast(kobject_t)(slot_get(process_self(), wqueue.desc[i].slot));
+
+            if (!obj->poll)
+            {
+                null_poll_count++;
+                continue;
+            }
+
+            uint32_t mask = obj->poll(obj);
+
+            if (mask & wqueue.desc[i].signals)
+            {
+                count++;
+            }
+
+            if (!count)
+            {
+                init_waitqueue_func_entry(&wqueue.entries[i], kobj_poll_wake);
+                add_wait_queue(&obj->queue, &wqueue.entries[i]);
+            }
+        }
+
+        if (count)
+            break;
+        if (null_poll_count == nr)
+            break;
+        thread_suspend(thread_self());
+    }
+
+    for (int i = 0; i < nr; i++)
+    {
+        kobject_t *obj = slot_get(process_self(), wqueue.desc[i].slot);
+        wqueue.desc[i].rsignals = wqueue.desc[i].signals & obj->signals;
+        remove_wait_queue(&obj->queue, &wqueue.entries[i]);
+    }
+
+    free_poll_wqueue(&wqueue);
+}
+
+void object_signal(kobject_t *obj, uint32_t set_mask, uint32_t clear_mask)
+{ 
+    obj->signals &= ~clear_mask;
+    obj->signals |= set_mask;
+
+    wake_up(&obj->queue);
+}
+
+void sys_object_signal(int slot, uint32_t set_mask, uint32_t clear_mask)
+{
+    kobject_t *obj = dynamic_cast(kobject_t)(slot_get(process_self(), slot));
+    object_signal(obj, set_mask, clear_mask);
+}
