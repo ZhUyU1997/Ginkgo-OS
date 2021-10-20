@@ -7,6 +7,7 @@
 #include <spinlock.h>
 #include <core/sched.h>
 #include <smp.h>
+#include <string.h>
 
 class_impl(thread_t){};
 
@@ -35,24 +36,24 @@ void task_mapstacks(thread_t *thread)
 static void task_helper()
 {
     thread_t *current = thread_self();
-
     task_func_t func = (task_func_t)current->context.s0;
     func();
-    thread_destroy(current);
+    thread_exit(current);
 }
 
-thread_t *kthread_create(u64_t pc, u64_t arg)
+thread_t *kthread_create(void (*func)(), u64_t arg)
 {
     thread_t *thread = new (thread_t);
 
     thread->kstack = (vaddr_t)alloc_page(THREAD_SIZE / PAGE_SIZE);
     thread->sz = THREAD_SIZE;
     thread->vmspace = new (vmspace_t);
+    LOGE("thread->kstack:" $(thread->kstack));
 
     thread->thread_info.kernel_sp = thread->kstack + THREAD_SIZE;
 
     thread->context.ra = (unsigned long)task_helper;
-    thread->context.s0 = (unsigned long)pc;
+    thread->context.s0 = (unsigned long)func;
     thread->context.sp = thread->thread_info.kernel_sp;
     thread->thread_info.regs = task_pt_regs(thread);
 
@@ -68,10 +69,12 @@ thread_t *thread_create(process_t *process, void *stack, void *pc, void *arg)
     thread_t *thread = new (thread_t);
 
     thread->kstack = (vaddr_t)alloc_page(THREAD_SIZE / PAGE_SIZE);
+    memset(thread->kstack, 0, THREAD_SIZE);
     thread->sz = THREAD_SIZE;
     thread->vmspace = dynamic_cast(vmspace_t)(slot_get(process, VMSPACE_OBJ_ID));
     thread->process = process;
     thread->thread_info.kernel_sp = thread->kstack + THREAD_SIZE;
+    LOGE("thread->kstack:" $(thread->kstack));
 
     struct pt_regs *regs = task_pt_regs(thread);
     regs->sp = (uintptr_t)stack;
@@ -79,8 +82,9 @@ thread_t *thread_create(process_t *process, void *stack, void *pc, void *arg)
     regs->sepc = (uintptr_t)pc;
     regs->sstatus = csr_read(sstatus);
     regs->sstatus &= ~(SSTATUS_SPP);
+    regs->sstatus &= ~(SSTATUS_SIE); //  we must disable interrupt because ret_from_exception restores the sstatus
     regs->sstatus |= SSTATUS_SPIE;
-
+    LOGE("regs->sp:" $(regs->sp));
     void ret_from_exception();
 
     thread->context.ra = (unsigned long)ret_from_exception;
@@ -119,10 +123,11 @@ void thread_destroy(thread_t *thread)
 {
     if (thread)
     {
-        //TODO: free pagetable, task_t
+        // TODO: free pagetable, task_t
 
         thread->status = TASK_STATUS_EXIT;
         schedule();
+        return;
     }
     PANIC();
 }
@@ -155,7 +160,6 @@ void thread_suspend(thread_t *thread)
     }
 }
 
-
 void sys_yield()
 {
     thread_suspend(thread_self());
@@ -173,6 +177,7 @@ void thread_clear_sched_flag(thread_t *thread)
 
 // should be kept at the end of the file to let the compiler check for incorrect usage
 static thread_t *current = NULL;
+static thread_t *idle = NULL;
 
 thread_t *thread_self()
 {
@@ -184,16 +189,21 @@ thread_t *thread_self_set(thread_t *thread)
     return current = thread;
 }
 
+thread_t *get_idle_thread()
+{
+    return idle;
+}
+
 void do_task_init()
 {
-    thread_t *current = new (thread_t);
-    current->vmspace = new (vmspace_t);
-    current->name = "idle";
-    current->status = TASK_STATUS_RUNNING;
-    current->kstack = stack0[smp_processor_id()];
-    current->thread_info.kernel_sp = current->kstack + THREAD_SIZE;
-    current->thread_info.regs = task_pt_regs(current);
-    thread_self_set(current);
+    idle = new (thread_t);
+    idle->vmspace = new (vmspace_t);
+    idle->name = "idle";
+    idle->status = TASK_STATUS_RUNNING;
+    idle->kstack = stack0[smp_processor_id()];
+    idle->thread_info.kernel_sp = idle->kstack + THREAD_SIZE;
+    idle->thread_info.regs = task_pt_regs(idle);
+    thread_self_set(idle);
 
-    asm volatile("mv tp, %0" ::"r"(current));
+    asm volatile("mv tp, %0" ::"r"(idle));
 }

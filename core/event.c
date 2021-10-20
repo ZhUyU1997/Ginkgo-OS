@@ -91,3 +91,18 @@ int sys_event_create()
 
     return slot_alloc_install(process_self(), dispatch);
 }
+
+int sys_event_read(struct event_t *e)
+{
+    if (dispatch)
+    {
+        struct fifo_t *f = dispatch->event_fifo;
+        int len = fifo_len(f);
+        if (len)
+            fifo_get(f, (unsigned char *)e, sizeof(struct event_t));
+
+        return len / sizeof(struct event_t);
+    }
+
+    return -1;
+}

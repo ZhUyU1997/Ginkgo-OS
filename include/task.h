@@ -92,6 +92,8 @@ static inline void thread_self_set_state(enum task_status_t status)
 
 thread_t *thread_self(void);
 thread_t *thread_self_set(thread_t *thread);
+thread_t *get_idle_thread();
+thread_t *kthread_create(void (*func)(), u64_t arg);
 thread_t *thread_create(process_t *process, void *stack, void *pc, void *arg);
 void thread_resume(thread_t *);
 void thread_suspend(thread_t *);

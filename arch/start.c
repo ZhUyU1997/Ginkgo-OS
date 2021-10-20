@@ -14,8 +14,8 @@
 // entry.S needs one stack per CPU.
 __attribute__((aligned(16))) char stack0[CONFIG_CPU][THREAD_SIZE];
 
-extern unsigned long __bss_start[];
-extern unsigned long __bss_end[];
+extern volatile unsigned long __bss_start[];
+extern volatile unsigned long __bss_end[];
 
 static void clear_bss()
 {

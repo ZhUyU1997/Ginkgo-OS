@@ -33,10 +33,7 @@ void main()
 #endif
     do_sched_init();
 
-    local_irq_enable(); // do_user_init may trigger interrupt (virtio block)
-    do_user_init();
-
-    // Not support kernel preemption, must be scheduled manually
-    while (1)
-        schedule();
+    thread_resume(kthread_create(do_user_init, 0));
+    local_irq_enable();
+    while (1);
 }

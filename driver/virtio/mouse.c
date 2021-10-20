@@ -17,6 +17,8 @@
 #include <core/events.h>
 #include <core/event.h>
 
+#define LOGI(...)
+
 #define NUM_MOUSE_KEY_SUPPORTED 3
 #define NUM_MOUSE_REL_SUPPORTED 2
 static uint mouse_key_codes[] = {BTN_LEFT, BTN_RIGHT, BTN_MIDDLE};
@@ -105,56 +107,54 @@ void virtio_mouse_handle_syn_event(uint16 code, uint32 value)
 
 void virtio_mouse_handle_key_event(uint16 code, uint32 value)
 {
+    struct event_t e = {};
+
+    if (value == 1)
+    {
+        LOGI("[pressed]");
+        e.type = EVENT_TYPE_MOUSE_DOWN;
+    }
+    else if (value == 0)
+    {
+        LOGI("[released]");
+        e.type = EVENT_TYPE_MOUSE_UP;
+    }
+    else
+    {
+        LOGE("[value not recognized]");
+    }
+
     switch (code)
     {
     case BTN_LEFT:
-        printf("left click");
-        if (value == 1)
-        {
-            LOGI("[pressed]");
-        }
-        else if (value == 0)
-        {
-            LOGI("[released]");
-        }
-        else
-        {
-            LOGI("[value not recognized]");
-        }
+        LOGI("left click");
+        e.e.mouse_down.button = MOUSE_BUTTON_LEFT;
         break;
     case BTN_RIGHT:
-        printf("right click");
-        if (value == 1)
-        {
-            LOGI("[pressed]");
-        }
-        else if (value == 0)
-        {
-            LOGI("[released]");
-        }
-        else
-        {
-            LOGI("[value not recognized]");
-        }
+        LOGI("right click");
+        e.e.mouse_down.button = MOUSE_BUTTON_RIGHT;
         break;
     case BTN_MIDDLE:
         LOGI("middle click");
+        e.e.mouse_down.button = MOUSE_BUTTON_MIDDLE;
         break;
-    case BTN_GEAR_DOWN:
-        LOGI("gear down " $(value));
+    case BTN_SIDE:
+        LOGI("side ", $(value));
+        e.e.mouse_down.button = MOUSE_BUTTON_X1;
         break;
-    case BTN_GEAR_UP:
-        LOGI("gear UP ", $(value));
+    case BTN_EXTRA:
+        LOGI("extra ", $(value));
+        e.e.mouse_down.button = MOUSE_BUTTON_X2;
         break;
-    default:
-        LOGI("code " $((u64_t)code) " not recognized");
+        LOGE("code " $((u64_t)code) " not recognized");
     }
+    push_event(&e);
 }
 
 void virtio_mouse_handle_rel_event(uint16 code, uint32 value)
 {
-    struct event_t e;
-	e.type = EVENT_TYPE_MOUSE_MOVE;
+    struct event_t e = {};
+    e.type = EVENT_TYPE_MOUSE_MOVE;
 
     switch (code)
     {

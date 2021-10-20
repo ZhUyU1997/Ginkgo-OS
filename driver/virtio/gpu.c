@@ -172,7 +172,7 @@ static void free_desc(struct vring_desc *desc, void *data)
     switch (type)
     {
     case VIRTIO_GPU_RESP_OK_NODATA:
-        LOGI("VIRTIO_GPU_RESP_OK_NODATA");
+        // LOGI("VIRTIO_GPU_RESP_OK_NODATA");
         break;
     case VIRTIO_GPU_RESP_OK_DISPLAY_INFO:
         LOGI("VIRTIO_GPU_RESP_OK_DISPLAY_INFO");

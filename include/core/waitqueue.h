@@ -32,7 +32,7 @@ void wake_up(struct wait_queue_head *wq_head);
 
 typedef struct thread_t thread_t;
 thread_t *thread_self(void);
-void thread_suspend(thread_t *);
+void schedule();
 
 #define __wait_event(wq_head, condition, cmd)          \
     do                                                 \
@@ -52,4 +52,4 @@ void thread_suspend(thread_t *);
         remove_wait_queue(wq_head, &wq_entry);         \
     } while (0)
 
-#define wait_event(wq_head, condition) __wait_event(wq_head, condition, thread_suspend(thread_self()))
+#define wait_event(wq_head, condition) __wait_event(wq_head, condition, schedule())

@@ -21,9 +21,9 @@ _entry:
     # set up a stack for C.
     # stack0 is declared in start.c,
     # with a 4096-byte stack per CPU.
-    # sp = stack0 + (hartid * 4096)
+    # sp = stack0 + (hartid * TASK_KERNEL_STACK_SIZE)
     la sp, stack0
-    li a0, 1024*4
+    li a0, TASK_KERNEL_STACK_SIZE
     csrr a1, mhartid
     addi a1, a1, 1
     mul a0, a0, a1
@@ -32,4 +32,4 @@ _entry:
     # jump to start() in start.c
     call start
 spin:
-    j spin 
+    j spin

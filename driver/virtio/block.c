@@ -12,14 +12,15 @@
 #include <core/class.h>
 #include <block/block.h>
 #include <interrupt/interrupt.h>
-#include <core/semaphore.h>
 #include <core/waitqueue.h>
+#include <task.h>
 
 class(virtio_block_t, block_t)
 {
     struct virtio_mmio_desc_t *desc;
     struct virtio_queue_t requestq;
     struct wait_queue_head wq_head;
+    uint8 status;
 };
 
 class_impl(virtio_block_t, block_t){};
@@ -32,10 +33,13 @@ u64_t virtio_block_read(block_t *blk, u8_t *buf, u64_t blkno, u64_t blkcnt)
     buf0->ioprio = 0;
     buf0->sector = blkno;
 
-    uint8 status = 1;
-    virtio_send_command_3(&vblk->requestq, VRING_DESC(buf0), VRING_DESC_LEN_FLAG(buf, blkcnt * block_size(blk), VRING_DESC_F_WRITE), VRING_DESC(&status));
+    // not be safe for multi-task
+    vblk->status = 1;
+    virtio_send_command_3(&vblk->requestq, VRING_DESC(buf0), VRING_DESC_LEN_FLAG(buf, blkcnt * block_size(blk), VRING_DESC_F_WRITE), VRING_DESC(&vblk->status));
     virtio_mmio_notify(vblk->desc);
-    wait_event(&vblk->wq_head, (!status));
+    thread_self_set_state(TASK_STATUS_SUSPEND);
+    wait_event(&vblk->wq_head, (!vblk->status));
+    thread_self_set_state(TASK_STATUS_RUNNING);
     return blkcnt;
 }
 
@@ -48,10 +52,10 @@ u64_t virtio_block_write(block_t *blk, u8_t *buf, u64_t blkno, u64_t blkcnt)
     buf0->ioprio = 0;
     buf0->sector = blkno;
 
-    uint8 status = 1;
-    virtio_send_command_3(&vblk->requestq, VRING_DESC(buf0), VRING_DESC_LEN(buf, blkcnt * block_size(blk)), VRING_DESC(&status));
+    vblk->status = 1;
+    virtio_send_command_3(&vblk->requestq, VRING_DESC(buf0), VRING_DESC_LEN(buf, blkcnt * block_size(blk)), VRING_DESC(&vblk->status));
     virtio_mmio_notify(vblk->desc);
-    wait_event(&vblk->wq_head, (!status));
+    wait_event(&vblk->wq_head, (!vblk->status));
     return blkcnt;
 }
 
@@ -77,7 +81,6 @@ static void free_desc(struct vring_desc *desc, void *data)
     if (desc->flags == VRING_DESC_F_WRITE)
     {
         u8_t *status = (u8_t *)desc->addr;
-
         if (*status == 0)
         {
             wake_up(&vblk->wq_head);

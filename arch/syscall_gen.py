@@ -39,6 +39,7 @@ syscall_table = [
     "framebuffer_get_info",
     "framebuffer_present",
     "event_create",
+    "event_read",
 ]
 
 print("#pragma once")

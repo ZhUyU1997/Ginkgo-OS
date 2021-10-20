@@ -23,7 +23,6 @@ static int mem_pool_alloc_page(mem_pool_t* pool, buddy_system_t* system)
 
     mem_pool_header_t* header = (mem_pool_header_t*)ptr;
 
-    init_list_head(&header->list);
     header->free_count = (PAGE_SIZE - sizeof(mem_pool_header_t)) / pool->size;
     header->pool = pool;
 
@@ -41,11 +40,16 @@ static int mem_pool_alloc_page(mem_pool_t* pool, buddy_system_t* system)
 static void mem_pool_free_page(mem_pool_header_t* header, buddy_system_t* system)
 {
     assert(header && system);
+    mem_pool_t* pool = header->pool;
 
-    if (header->free_count != 0)
-        return;
+    void* block_start = type_cast(char*, header) + sizeof(mem_pool_header_t);
 
-    list_del(&header->list);
+    for (int k = 0; k < header->free_count; k++)
+    {
+        struct list_head* list = type_cast(struct list_head*, ((char*)block_start) + pool->size * k);
+        list_del(list);
+    }
+
     buddy_free_page(system, type_cast(void*, header));
 }
 
@@ -142,8 +146,14 @@ static void mem_pool_recycle(mem_pool_control_t* control, mem_pool_block_t* bloc
     mem_pool_add_block(block);
 
     mem_pool_header_t* header = header_from_block(block);
-    if (header->free_count == 0)
+
+    size_t max_count = (PAGE_SIZE - sizeof(mem_pool_header_t)) / header->pool->size;
+    assert(header->free_count <= max_count);
+
+    if (header->free_count >= max_count)
+    {
         mem_pool_free_page(header, control->system);
+    }
 }
 
 static size_t adjust_request_size(size_t size)

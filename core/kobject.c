@@ -28,14 +28,18 @@ static void init_poll_wqueue(struct kobj_poll_wqueue_t *wqueue, struct kobj_poll
 {
     wqueue->poll_thread = thread_self();
     wqueue->desc = calloc(1, sizeof(struct kobj_poll_desc_t) * nr);
-    copy_from_user(wqueue->desc, desc, sizeof(struct kobj_poll_desc_t) * nr);
-    wqueue->entries = malloc(sizeof(struct kobj_wait_queue_entry_t) * nr);
+
+    copy_from_user((char *)wqueue->desc, (char *)desc, sizeof(struct kobj_poll_desc_t) * nr);
+    wqueue->entries = calloc(1, sizeof(struct kobj_wait_queue_entry_t) * nr);
+
+    for (int i = 0; i < nr; i++)
+        init_wait_entry(&wqueue->entries[i].wq_entry);
 }
 
 static void free_poll_wqueue(struct kobj_poll_wqueue_t *wqueue)
 {
-    free(wqueue->desc);
     free(wqueue->entries);
+    free(wqueue->desc);
 }
 
 static int kobj_poll_wake(struct wait_queue_entry *wq_entry)
@@ -46,7 +50,7 @@ static int kobj_poll_wake(struct wait_queue_entry *wq_entry)
 
 void sys_object_wait_many(struct kobj_poll_desc_t *desc, int nr)
 {
-    struct kobj_poll_wqueue_t wqueue;
+    struct kobj_poll_wqueue_t wqueue = {};
     init_poll_wqueue(&wqueue, desc, nr);
 
     int count = 0;
@@ -73,8 +77,8 @@ void sys_object_wait_many(struct kobj_poll_desc_t *desc, int nr)
 
             if (!count)
             {
-                init_waitqueue_func_entry(&wqueue.entries[i], kobj_poll_wake);
-                add_wait_queue(&obj->queue, &wqueue.entries[i]);
+                init_waitqueue_func_entry(&wqueue.entries[i].wq_entry, kobj_poll_wake);
+                add_wait_queue(&obj->queue, &wqueue.entries[i].wq_entry);
             }
         }
 
@@ -89,14 +93,14 @@ void sys_object_wait_many(struct kobj_poll_desc_t *desc, int nr)
     {
         kobject_t *obj = slot_get(process_self(), wqueue.desc[i].slot);
         wqueue.desc[i].rsignals = wqueue.desc[i].signals & obj->signals;
-        remove_wait_queue(&obj->queue, &wqueue.entries[i]);
+        remove_wait_queue(&obj->queue, &wqueue.entries[i].wq_entry);
     }
 
     free_poll_wqueue(&wqueue);
 }
 
 void object_signal(kobject_t *obj, uint32_t set_mask, uint32_t clear_mask)
-{ 
+{
     obj->signals &= ~clear_mask;
     obj->signals |= set_mask;
 

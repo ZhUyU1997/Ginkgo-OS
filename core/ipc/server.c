@@ -43,6 +43,12 @@ u64_t sys_register_named_server(u64_t name, u64_t callback, u64_t max_client, u6
 
 thread_t *search_named_server(const char *name)
 {
+    if (map == NULL)
+    {
+        LOGE("map == NULL");
+        return NULL;
+    }
+
     thread_t *ret = hmap_search(map, name);
     return ret;
 }

@@ -12,14 +12,10 @@ static inline struct thread_t *scheduler_next_ready_task()
 {
     if (list_empty(&ready))
     {
-        LOGW("empty thread list");
-        // If no thread is available, return the current thread
         return NULL;
     }
 
-    struct list_head *list = ready.next;
-    thread_t *thread = container_of(list, thread_t, ready_queue_node);
-
+    thread_t *thread = list_first_entry(&ready, thread_t, ready_queue_node);
     return thread;
 }
 
@@ -30,6 +26,7 @@ void switch_mm(thread_t *thread)
 
 void scheduler_enqueue_task(thread_t *thread)
 {
+    // LOGE("thread:" $(thread));
     list_add_tail(&thread->ready_queue_node, &ready);
 }
 
@@ -58,27 +55,46 @@ void schedule_to(thread_t *thread)
 
 void schedule()
 {
-    irq_flags_t flags;
-    spin_lock_irqsave(&sched_lock, flags);
-
+    // LOGI("");
     thread_t *current = thread_self();
-    thread_clear_sched_flag(current);
 
-    thread_t *thread = scheduler_next_ready_task();
-
-    if (thread == NULL)
+    if ((!(current->thread_info.flags & NEED_RESCHED)) && current->status == TASK_STATUS_RUNNING)
     {
-        spin_unlock_irqrestore(&sched_lock, flags);
+        LOGI("continue to run");
         return;
     }
 
+    irq_flags_t flags;
+    spin_lock_irqsave(&sched_lock, flags);
+
+    thread_clear_sched_flag(current);
+
+    thread_t *thread = scheduler_next_ready_task();
+    if (thread == NULL)
+    {
+        // LOGI("switch to idle");
+        if (current->status != TASK_STATUS_RUNNING)
+            thread = get_idle_thread();
+        else
+            thread = current;
+    }
+
+    // LOGD($(current) "[" $(current->name) "] ==> " $(thread) "[" $(thread->name) "]");
+
+    if (current == thread)
+    {
+        scheduler_dequeue_task(current);
+        spin_unlock_irqrestore(&sched_lock, flags);
+        current->status = TASK_STATUS_RUNNING;
+        return;
+    }
     scheduler_dequeue_task(thread);
 
     if (current->status == TASK_STATUS_SUSPEND || current->status == TASK_STATUS_EXIT)
     {
-        init_list_head(&current->ready_queue_node);
+        scheduler_dequeue_task(current);
     }
-    else
+    else if (current != get_idle_thread())
     {
         scheduler_enqueue_task(current);
     }
@@ -88,9 +104,6 @@ void schedule()
     current = thread_self_set(thread);
 
     current->status = TASK_STATUS_RUNNING;
-    // LOGI($(old)"["$(old->name)"]" " -> " $(current) "["$(current->name)"]");
-
-    spin_unlock_irqrestore(&sched_lock, flags);
 
     switch_mm(current);
     switch_to(old, current, old); // old is previous task afterswitch
@@ -99,13 +112,14 @@ void schedule()
     {
         delete (old);
     }
+    // TODO: missing unlock if lanuch new thread
+    spin_unlock_irqrestore(&sched_lock, flags);
 }
 
 static int sched_timer_function(struct timer_t *timer, void *data)
 {
-    LOGI();
     thread_need_sched(thread_self());
-    timer_forward_now(timer, ms_to_ktime(1000));
+    timer_forward_now(timer, ms_to_ktime(20));
     return 1;
 }
 
@@ -114,5 +128,5 @@ void do_sched_init()
     spin_lock_init(&sched_lock);
     timer_t *timer = new (timer_t);
     timer_init(timer, sched_timer_function, NULL);
-    timer_start_now(timer, ms_to_ktime(1000));
+    timer_start_now(timer, ms_to_ktime(20));
 }

@@ -49,7 +49,6 @@ void wm_flush(color_t bg)
     window_t *win;
     list_for_each_entry(win, &wm.win_list, node)
     {
-        printf("%p %p", wm.base, win->surface);
         surface_blit(wm.base, win->surface, win->config.x, win->config.y);
     }
 }
@@ -202,6 +201,31 @@ static void draw_wins(surface_t *base)
     wm_flush(RGB(0x8e3a81));
 }
 
+static wid_t draw_cursor(int x, int y)
+{
+    wid_t id = wm_window_create(x, y, 16, 25, ARGB(0));
+    window_t *win = win_get(id);
+
+    draw_polygon(win->surface, (point_t[]){{0, 0}, {14.2, 14.2}, {8.4, 14.3}, {12.9, 23.1}, {9.6, 25.0}, {4.6, 15.8}, {0, 19.4}}, 7, (style_t){
+        fill_color : RGB(0xffffff),
+        stroke_color : RGB(0),
+        stroke_width : 1,
+    });
+    wm_window_show(id);
+    return id;
+}
+
+static void move_cursor(wid_t id, int x, int y)
+{
+    window_t *w = win_get(id);
+
+    if (x >= 0 && x < wm.base->width && y >= 0 && y < wm.base->height)
+    {
+        w->config.x = x;
+        w->config.y = y;
+    }
+}
+
 static int exit_flag = 0;
 int main(int argc, char **argv)
 {
@@ -211,12 +235,16 @@ int main(int argc, char **argv)
     uint32_t width, height, stride;
     usys_framebuffer_get_info(&width, &height, &stride);
     printf("[%d %d %d]\n", width, height, stride);
+    int mouse_x = width / 2, mouse_y = height / 2;
 
     surface_t *base = &(surface_t){0};
     surface_wrap(base, (color_t *)addr, width, height);
-    wm_init(base);
 
+    wm_init(base);
     draw_wins(base);
+
+    wid_t cursor = draw_cursor(mouse_x, mouse_y);
+    wm_flush(RGB(0x8e3a81));
 
     usys_framebuffer_present();
 
@@ -224,12 +252,37 @@ int main(int argc, char **argv)
 
     while (1)
     {
+        struct event_t e;
         struct kobj_poll_desc_t desc = {
             .slot = event,
             .signals = 1,
         };
         usys_object_wait_many(&desc, 1);
-        printf("[Wake up]");
+        while (1)
+        {
+            int ret = usys_event_read(&e);
+            if (ret <= 0)
+                break;
+            if (e.type == EVENT_TYPE_MOUSE_MOVE)
+            {
+                // printf("[%d %d]\n", e.e.mouse_move.x, e.e.mouse_move.y);
+                mouse_x += e.e.mouse_move.x;
+                mouse_y += e.e.mouse_move.y;
+            }
+        }
+
+        // else if (e.type == EVENT_TYPE_MOUSE_DOWN)
+        // {
+        //     printf("[down %d]\n", e.e.mouse_down.button);
+        // }
+        // else if (e.type == EVENT_TYPE_MOUSE_DOWN)
+        // {
+        //     printf("[up %d]\n", e.e.mouse_up.button);
+        // }
+
+        usys_framebuffer_present();
+        move_cursor(cursor, mouse_x, mouse_y);
+        wm_flush(RGB(0x8e3a81));
     }
 
     while (exit_flag != 1)

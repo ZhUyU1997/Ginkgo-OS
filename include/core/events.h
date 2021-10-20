@@ -13,6 +13,9 @@
  * under the terms of the GNU General Public License version 2 as published by
  * the Free Software Foundation.
  */
+
+/* Linux kernel: drivers/hid/hid-debug.c */
+
 #ifndef _INPUT_EVENT_CODES_H
 #define _INPUT_EVENT_CODES_H
 

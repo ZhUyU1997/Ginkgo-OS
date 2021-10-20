@@ -36,7 +36,8 @@
 #define __NR_framebuffer_get_info 34
 #define __NR_framebuffer_present 35
 #define __NR_event_create 36
-#define __NR_syscalls 37
+#define __NR_event_read 37
+#define __NR_syscalls 38
 
 #ifdef SYSCALL_IMPL
 
@@ -77,6 +78,7 @@ extern void sys_framebuffer_create();
 extern void sys_framebuffer_get_info();
 extern void sys_framebuffer_present();
 extern void sys_event_create();
+extern void sys_event_read();
 
 void *sys_call_table[__NR_syscalls] = {
 	[__NR_ni_syscall] = sys_ni_syscall,
@@ -116,5 +118,6 @@ void *sys_call_table[__NR_syscalls] = {
 	[__NR_framebuffer_get_info] = sys_framebuffer_get_info,
 	[__NR_framebuffer_present] = sys_framebuffer_present,
 	[__NR_event_create] = sys_event_create,
+	[__NR_event_read] = sys_event_read,
 };
 #endif

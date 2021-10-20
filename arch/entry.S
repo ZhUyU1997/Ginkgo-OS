@@ -102,11 +102,11 @@ ret_from_syscall:
 	/* Set user a0 to kernel a0 */
 	REG_S a0, PT_A0(sp)
 
-.set resume_kernel, restore_all
-
+// .set resume_kernel, restore_all
 .globl ret_from_exception
 ret_from_exception:
 	REG_L s0, PT_SSTATUS(sp)
+	/* Cannot be interrupted during restoring */
 	csrc CSR_SSTATUS, SR_SIE
 	andi s0, s0, SR_SPP
 	bnez s0, resume_kernel
@@ -166,6 +166,15 @@ restore_all:
 
 	REG_L x2,  PT_SP(sp)
     sret
+
+resume_kernel:
+	REG_L s0, TASK_TI_PREEMPT_COUNT(tp)
+	bnez s0, restore_all
+	REG_L s0, TASK_TI_FLAGS(tp)
+	andi s0, s0, TIF_NEED_RESCHED
+	beqz s0, restore_all
+	call schedule
+	j restore_all
 
 work_pending:
 	/* Interrupts must be disabled here so flags are checked atomically */

@@ -48,3 +48,4 @@ SYSFUNC_DEF(framebuffer_create);
 SYSFUNC_DEF(framebuffer_get_info);
 SYSFUNC_DEF(framebuffer_present);
 SYSFUNC_DEF(event_create);
+SYSFUNC_DEF(event_read);

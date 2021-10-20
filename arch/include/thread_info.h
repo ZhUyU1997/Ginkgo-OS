@@ -5,8 +5,7 @@
 
 #define NEED_RESCHED 1
 
-#define THREAD_SIZE_ORDER (1)
-#define THREAD_SIZE (PAGE_SIZE << THREAD_SIZE_ORDER)
+#define THREAD_SIZE (PAGE_SIZE * 4)
 
 extern __attribute__((aligned(16))) char stack0[CONFIG_CPU][THREAD_SIZE];
 

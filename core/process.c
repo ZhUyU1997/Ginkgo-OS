@@ -119,6 +119,7 @@ vaddr_t prepare_env(paddr_t paddr, vaddr_t vaddr)
 	info._argv[0] = offsetof(struct info_t, s[0]) + vaddr;
 	info._argv[1] = offsetof(struct info_t, s[1]) + vaddr;
 	memcpy((void *)(paddr), (void *)(&info), sizeof(struct info_t));
+	LOGD("user sp:", $(vaddr));
 	return vaddr;
 }
 
@@ -202,8 +203,9 @@ void do_user_init()
 	do_user_block_init("virtio-block");
 
 	vfs_mount("virtio-block", "/", "cpio", MOUNT_RO);
-	launch_user_init(root, "/idle");
+	// launch_user_init(root, "/idle");
 	launch_user_init(root, "/vfs_server");
-	launch_user_init(root, "/test");
+	// launch_user_init(root, "/test");
 	launch_user_init(root, "/wm");
+	LOGD("exit");
 }

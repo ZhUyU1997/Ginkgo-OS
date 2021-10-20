@@ -14,7 +14,6 @@ typedef struct
 
 typedef struct
 {
-    struct list_head list;
     mem_pool_t* pool;
     size_t free_count;
 } mem_pool_header_t;
