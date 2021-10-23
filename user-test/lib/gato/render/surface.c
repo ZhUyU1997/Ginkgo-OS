@@ -3,10 +3,13 @@
 #include <string.h>
 #include "gato/surface.h"
 
-#define max(a, b) (((a) > (b)) ? (a) : (b))
-#define min(a, b) (((a) < (b)) ? (a) : (b))
 #define clamp(v, a, b) min(max(a, v), b)
 #define fclampf(v, a, b) fminf(fmaxf(a, v), b)
+
+static int surface_overlap_is(surface_t *s, int x, int y, int w, int h)
+{
+    return x < s->width && y < s->height && (x + w) > 0 && (y + h) > 0;
+}
 
 surface_t *surface_alloc(int width, int height)
 {
@@ -57,6 +60,9 @@ surface_t *surface_alloc_wrap(color_t *c, int width, int height)
 
 void surface_clear(surface_t *s, color_t c, int x, int y, int w, int h)
 {
+    if (!surface_overlap_is(s, x, y, w, h))
+        return;
+
     int xs = clamp(x, 0, s->width - 1);
     int xe = clamp(x + w - 1, 0, s->width - 1);
     int ys = clamp(y, 0, s->height - 1);
@@ -107,6 +113,9 @@ surface_t *surface_clone(surface_t *s, int x, int y, int w, int h)
 
 void surface_blit(surface_t *d, surface_t *s, int x, int y)
 {
+    if (!surface_overlap_is(d, x, y, s->width, s->height))
+        return;
+
     int xs = clamp(x, 0, d->width - 1);
     int xe = clamp(x + s->width - 1, 0, d->width - 1);
     int ys = clamp(y, 0, d->height - 1);
@@ -123,8 +132,58 @@ void surface_blit(surface_t *d, surface_t *s, int x, int y)
     }
 }
 
+void surface_blit_region(surface_t *d, surface_t *s, region_t dst, region_t src)
+{
+    if (!surface_overlap_is(s, src.x, src.y, src.w, src.h))
+        return;
+
+    if (!surface_overlap_is(d, dst.x, dst.y, dst.w, dst.h))
+        return;
+
+    int xs, xe, ys, ye;
+    xs = clamp(src.x, 0, s->width - 1);
+    xe = clamp(src.x + src.w - 1, 0, s->width - 1);
+    ys = clamp(src.y, 0, s->height - 1);
+    ye = clamp(src.y + src.h - 1, 0, s->height - 1);
+
+    int dx = dst.x - src.x;
+    int dy = dst.y - src.y;
+
+    xs = clamp(xs + dx, 0, d->width - 1);
+    xe = clamp(xe + dx, 0, d->width - 1);
+    ys = clamp(ys + dy, 0, d->height - 1);
+    ye = clamp(ye + dy, 0, d->height - 1);
+
+    for (int i = ys; i <= ye; i++)
+    {
+        color_t *dl = d->pixels + i * d->width;
+        color_t *sl = s->pixels + (i - dy) * s->width - dx;
+
+        for (int j = xs; j <= xe; j++)
+        {
+            blend(&dl[j], &sl[j]);
+        }
+    }
+}
+
+void surface_blit_region_xy(surface_t *d, surface_t *s, region_t dst, int x, int y)
+{
+    if (!surface_overlap_is(d, dst.x, dst.y, dst.w, dst.h))
+        return;
+
+    region_t r = region_intersect(dst, (region_t){x, y, s->width, s->height});
+
+    if (region_isempty(r))
+        return;
+
+    surface_blit_region(d, s, r, (region_t){r.x - x, r.y - y, r.w, r.h});
+}
+
 void surface_blit_with_opacity(surface_t *d, surface_t *s, int x, int y, int a)
 {
+    if (!surface_overlap_is(d, x, y, s->width, s->height))
+        return;
+
     if (a == 255)
     {
         surface_blit(d, s, x, y);
@@ -149,6 +208,9 @@ void surface_blit_with_opacity(surface_t *d, surface_t *s, int x, int y, int a)
 
 void surface_mask(surface_t *d, surface_t *s, int x, int y)
 {
+    if (!surface_overlap_is(d, x, y, s->width, s->height))
+        return;
+
     int xs = clamp(x, 0, d->width - 1);
     int xe = clamp(x + s->width - 1, 0, d->width - 1);
     int ys = clamp(y, 0, d->height - 1);
@@ -167,7 +229,7 @@ void surface_mask(surface_t *d, surface_t *s, int x, int y)
             dt->r = st->r;
             dt->g = st->g;
             dt->b = st->b;
-            dt->a = dt->a * st->a / 255.0; //TODO:
+            dt->a = dt->a * st->a / 255.0; // TODO:
         }
     }
 
@@ -187,6 +249,9 @@ void surface_mask(surface_t *d, surface_t *s, int x, int y)
 
 void surface_cover(surface_t *d, surface_t *s, int x, int y)
 {
+    if (!surface_overlap_is(d, x, y, s->width, s->height))
+        return;
+
     int xs = clamp(x, 0, d->width - 1);
     int xe = clamp(x + s->width - 1, 0, d->width - 1);
     int ys = clamp(y, 0, d->height - 1);
@@ -205,6 +270,9 @@ void surface_cover(surface_t *d, surface_t *s, int x, int y)
 
 void surface_composite_out(surface_t *d, surface_t *s, int x, int y)
 {
+    if (!surface_overlap_is(d, x, y, s->width, s->height))
+        return;
+
     int xs = clamp(x, 0, d->width - 1);
     int xe = clamp(x + s->width - 1, 0, d->width - 1);
     int ys = clamp(y, 0, d->height - 1);
