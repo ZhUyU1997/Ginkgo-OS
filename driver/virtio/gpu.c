@@ -12,11 +12,15 @@
 #include <core/class.h>
 #include <interrupt/interrupt.h>
 #include <framebuffer/framebuffer.h>
+#include <core/waitqueue.h>
+#include <task.h>
 
 class(virtio_framebuffer_t, framebuffer_t)
 {
     struct virtio_mmio_desc_t *desc;
     struct virtio_queue_t controlq;
+    struct wait_queue_head wq_head;
+    volatile int wait_sync;
 };
 
 static uint32 get_features(uint32 features)
@@ -168,11 +172,14 @@ static void free_desc(struct vring_desc *desc, void *data)
 
     struct virtio_gpu_ctrl_hdr *hdr = (struct virtio_gpu_ctrl_hdr *)desc->addr;
     uint32_t type = hdr->type;
+    virtio_framebuffer_t *vfb = (virtio_framebuffer_t *)data;
 
     switch (type)
     {
     case VIRTIO_GPU_RESP_OK_NODATA:
         // LOGI("VIRTIO_GPU_RESP_OK_NODATA");
+        vfb->wait_sync = 0;
+        wake_up(&vfb->wq_head);
         break;
     case VIRTIO_GPU_RESP_OK_DISPLAY_INFO:
         LOGI("VIRTIO_GPU_RESP_OK_DISPLAY_INFO");
@@ -223,7 +230,7 @@ static void irq_handler(void *data)
     virtio_framebuffer_t *vfb = (virtio_framebuffer_t *)data;
     struct virtio_mmio_desc_t *desc = vfb->desc;
     virtio_mmio_interrupt_ack(desc);
-    virtio_device_irq_handler(&vfb->controlq, free_desc, NULL);
+    virtio_device_irq_handler(&vfb->controlq, free_desc, vfb);
 }
 
 class_impl(virtio_framebuffer_t, framebuffer_t){};
@@ -268,9 +275,11 @@ void virtio_framebuffer_present(framebuffer_t *this, struct surface_t *s)
     virtio_framebuffer_t *fb = dynamic_cast(virtio_framebuffer_t)(this);
     struct virtio_queue_t *data = &fb->controlq;
     uint32_t resource_id = 1;
+    fb->wait_sync = 1;
     transfer_to_host_2d(data, resource_id, 0, 0, this->width, this->height);
     flush_resource(data, resource_id, 0, 0, this->width, this->height);
     virtio_mmio_notify(fb->desc);
+    wait_event(&fb->wq_head, (!fb->wait_sync));
 }
 
 int virtio_framebuffer_probe(device_t *this, xjil_value_t *value)
@@ -307,6 +316,7 @@ int virtio_framebuffer_probe(device_t *this, xjil_value_t *value)
     virtio_mmio_setup(vfb->desc, get_features);
     virtio_mmio_queue_set(vfb->desc, &vfb->controlq, 0);
 
+    init_waitqueue_head(&vfb->wq_head);
     request_irq(irq, irq_handler, vfb);
     return 0;
 }
