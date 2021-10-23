@@ -83,7 +83,7 @@ thread_t *thread_create(process_t *process, void *stack, void *pc, void *arg)
     regs->sstatus = csr_read(sstatus);
     regs->sstatus &= ~(SSTATUS_SPP);
     regs->sstatus &= ~(SSTATUS_SIE); //  we must disable interrupt because ret_from_exception restores the sstatus
-    regs->sstatus |= SSTATUS_SPIE;
+    regs->sstatus |= SSTATUS_SPIE | SSTATUS_SPIE;
     LOGE("regs->sp:" $(regs->sp));
     void ret_from_exception();
 

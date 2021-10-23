@@ -46,6 +46,19 @@ _save_context:
 	REG_S x30, PT_T5(sp)
 	REG_S x31, PT_T6(sp)
 
+	/*
+	 * Disable user-mode memory access as it should only be set in the
+	 * actual user copy routines.
+	 *
+	 * Disable the FPU to detect illegal usage of floating point in kernel
+	 * space.
+	 */
+#if 0
+	li t0, SR_SUM | SR_FS
+#else
+	move t0, x0
+#endif
+
 	REG_L s0, TASK_TI_USER_SP(tp)
 	csrrc s1, CSR_SSTATUS, t0
 	csrr s2, CSR_SEPC
@@ -77,6 +90,12 @@ _save_context:
 	tail do_IRQ
 
 handle_syscall:
+	/* Exceptions run with interrupts enabled or disabled
+	   depending on the state of sstatus.SR_SPIE */
+	andi t0, s1, SR_SPIE
+	beqz t0, 1f
+	csrs CSR_SSTATUS, 0x2
+1:
 	/* save the initial A0 value (needed in signal handlers) */
 	REG_S a0, PT_ORIG_A0(sp)
 	/*
