@@ -55,7 +55,9 @@ u64_t virtio_block_write(block_t *blk, u8_t *buf, u64_t blkno, u64_t blkcnt)
     vblk->status = 1;
     virtio_send_command_3(&vblk->requestq, VRING_DESC(buf0), VRING_DESC_LEN(buf, blkcnt * block_size(blk)), VRING_DESC(&vblk->status));
     virtio_mmio_notify(vblk->desc);
+    thread_self_set_state(TASK_STATUS_SUSPEND);
     wait_event(&vblk->wq_head, (!vblk->status));
+    thread_self_set_state(TASK_STATUS_RUNNING);
     return blkcnt;
 }
 

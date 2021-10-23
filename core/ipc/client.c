@@ -5,14 +5,6 @@
 #include <ffs.h>
 #include <log.h>
 
-#define min(x, y) (         \
-    {                       \
-        typeof(x) _x = (x); \
-        typeof(y) _y = (y); \
-        (void)(&_x == &_y); \
-        _x < _y ? _x : _y;  \
-    })
-
 class_impl(ipc_connection_t, kobject_t){};
 /**
  * Helper function called when an ipc_connection is created

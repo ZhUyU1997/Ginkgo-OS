@@ -9,7 +9,9 @@
 #define type_cast(t, exp) ((t)(exp))
 #define arrary_cast(p, size) (((char(*)[size])(p)))
 
+#ifndef min
 #define min(x, y) ({typeof(x) _x = (x);typeof(y) _y = (y);(void)(&_x == &_y);_x < _y ? _x : _y; })
+#endif
 
 #define buddy_assert(x, msg) assert((x) && (msg))
 

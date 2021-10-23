@@ -67,7 +67,7 @@ uint32_t event_dispatch_poll(kobject_t *obj)
 
 constructor(event_dispatch_t)
 {
-    this->event_fifo = fifo_alloc(sizeof(struct event_t) * 64);
+    this->event_fifo = fifo_alloc(sizeof(struct event_t) * 128);
     dynamic_cast(kobject_t)(this)->poll = event_dispatch_poll;
 }
 
