@@ -122,6 +122,7 @@ void virtio_mouse_handle_key_event(uint16 code, uint32 value)
     else
     {
         LOGE("[value not recognized]");
+        return;
     }
 
     switch (code)
