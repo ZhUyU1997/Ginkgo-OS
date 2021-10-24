@@ -17,9 +17,9 @@ X_LIBS		= user
 X_LIBDIRS	= $(src)/lib
 
 
-MODULE		= lib test vfs_server idle wm
+MODULE		= lib test vfs_server wm
 
-test vfs_server idle wm: lib
+test vfs_server wm: lib
 
 X_PREPARE	:= $(src)/include/syscall_table.h
 
