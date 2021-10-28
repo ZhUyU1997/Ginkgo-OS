@@ -26,16 +26,24 @@
         height: 480,
         name: "virtio-framebuffer"
     },
+    <virtio_tablet_t> {
+        device_id: 18,
+        virtio-mmio-bus: 3,
+        interrupt: 4,
+        width: 640,
+        height: 480,
+        name: "virtio-tablet"
+    },
     <virtio_keyboard_t> {
         device_id: 18,
         virtio-mmio-bus: 4,
         interrupt: 5,
         name: "virtio-keyboard"
     },
-    <virtio_mouse_t> {
-        device_id: 18,
-        virtio-mmio-bus: 5,
-        interrupt: 6,
-        name: "virtio-mouse"
-    },
+    // <virtio_mouse_t> {
+    //     device_id: 18,
+    //     virtio-mmio-bus: 5,
+    //     interrupt: 6,
+    //     name: "virtio-mouse"
+    // },
 ]

@@ -14,7 +14,7 @@
 #include <interrupt/interrupt.h>
 #include <core/semaphore.h>
 #include <core/waitqueue.h>
-#include <core/events.h>
+#include <core/input-event-codes.h>
 #include <core/event.h>
 
 #define LOGI(...)
@@ -34,49 +34,11 @@ class(virtio_mouse_t, device_t)
 
 class_impl(virtio_mouse_t, device_t){};
 
-void virtio_mouse_supports_key(struct virtio_mmio_desc_t *desc)
+void virtio_mouse_check_if_support(struct virtio_mmio_desc_t *desc)
 {
     volatile struct virtio_input_config *config = (struct virtio_input_config *)virtio_mmio_get_config(desc);
-    config->select = VIRTIO_INPUT_CFG_EV_BITS;
-    config->subsel = EV_KEY;
-
-    uint key_code;
-
-    for (int i = 0; i < NUM_MOUSE_KEY_SUPPORTED; i++)
-    {
-        key_code = mouse_key_codes[i];
-        if (!(config->u.bitmap[key_code / 8] & (1 << key_code % 8)))
-            PANIC("virtio mouse key code not supported");
-    }
-}
-
-void virtio_mouse_supports_rel(struct virtio_mmio_desc_t *desc)
-{
-    volatile struct virtio_input_config *config = (struct virtio_input_config *)virtio_mmio_get_config(desc);
-    config->select = VIRTIO_INPUT_CFG_EV_BITS;
-    config->subsel = EV_REL;
-
-    if (config->size == 0)
-        PANIC("virtio mouse EV_REL not supported");
-
-    uint rel_code;
-    for (int i = 0; i < NUM_MOUSE_REL_SUPPORTED; i++)
-    {
-        rel_code = mouse_rel_codes[i];
-        if (!(config->u.bitmap[rel_code / 8] & (1 << rel_code % 8)))
-            PANIC("virtio mouse rel code not supported");
-    }
-}
-
-void virtio_mouse_request_event(struct virtio_mmio_desc_t *desc, struct virtio_queue_t *data)
-{
-    while (1)
-    {
-        struct virtio_input_event *event = calloc(1, sizeof(struct virtio_input_event));
-        if (!virtio_send_command_1(data, VRING_DESC(event)))
-            return;
-        virtio_mmio_notify(desc);
-    }
+    virtio_input_check_if_support(config, VIRTIO_INPUT_CFG_EV_BITS, EV_KEY, mouse_key_codes, NUM_MOUSE_KEY_SUPPORTED);
+    virtio_input_check_if_support(config, VIRTIO_INPUT_CFG_EV_BITS, EV_REL, mouse_rel_codes, NUM_MOUSE_REL_SUPPORTED);
 }
 
 static uint32 virtio_block_get_features(uint32 features)
@@ -84,97 +46,22 @@ static uint32 virtio_block_get_features(uint32 features)
     return 0;
 }
 
-void virtio_mouse_handle_syn_event(uint16 code, uint32 value)
-{
-    switch (code)
-    {
-    case SYN_REPORT:
-        LOGI("report");
-        break;
-    case SYN_CONFIG:
-        LOGI("config");
-        break;
-    case SYN_MT_REPORT:
-        LOGI("mt report");
-        break;
-    case SYN_DROPPED:
-        LOGI("dropped");
-        break;
-    default:
-        LOGI("code " $(code) " not recognized");
-    }
-}
-
 void virtio_mouse_handle_key_event(uint16 code, uint32 value)
 {
-    struct event_t e = {};
-
-    if (value == 1)
-    {
-        LOGI("[pressed]");
-        e.type = EVENT_TYPE_MOUSE_DOWN;
-    }
-    else if (value == 0)
-    {
-        LOGI("[released]");
-        e.type = EVENT_TYPE_MOUSE_UP;
-    }
-    else
-    {
-        LOGE("[value not recognized]");
-        return;
-    }
-
-    switch (code)
-    {
-    case BTN_LEFT:
-        LOGI("left click");
-        e.e.mouse_down.button = MOUSE_BUTTON_LEFT;
-        break;
-    case BTN_RIGHT:
-        LOGI("right click");
-        e.e.mouse_down.button = MOUSE_BUTTON_RIGHT;
-        break;
-    case BTN_MIDDLE:
-        LOGI("middle click");
-        e.e.mouse_down.button = MOUSE_BUTTON_MIDDLE;
-        break;
-    case BTN_SIDE:
-        LOGI("side ", $(value));
-        e.e.mouse_down.button = MOUSE_BUTTON_X1;
-        break;
-    case BTN_EXTRA:
-        LOGI("extra ", $(value));
-        e.e.mouse_down.button = MOUSE_BUTTON_X2;
-        break;
-        LOGE("code " $((u64_t)code) " not recognized");
-    }
-    push_event(&e);
+    push_event(&(struct input_event_t){
+        .type = EV_KEY,
+        .code = code,
+        .value = value,
+    });
 }
 
 void virtio_mouse_handle_rel_event(uint16 code, uint32 value)
 {
-    struct event_t e = {};
-    e.type = EVENT_TYPE_MOUSE_MOVE;
-
-    switch (code)
-    {
-    case REL_X:
-        LOGI("x:" $(value));
-        e.e.mouse_move.x = value;
-        break;
-    case REL_Y:
-        LOGI("y:" $(value));
-        e.e.mouse_move.y = value;
-        break;
-    case REL_WHEEL:
-        LOGI("wheel:" $(value));
-        break;
-    default:
-        LOGI("code " $(code) " not recognized");
-        return;
-    }
-    push_event(&e);
+    push_event(&(struct input_event_t){
+        .type = EV_REL,
+        .code = code,
+        .value = value,
+    });
 }
 
 void virtio_mouse_handle_event(struct virtio_input_event *b)
@@ -182,7 +69,6 @@ void virtio_mouse_handle_event(struct virtio_input_event *b)
     switch (b->type)
     {
     case EV_SYN:
-        virtio_mouse_handle_syn_event(b->code, b->value);
         break;
     case EV_KEY:
         virtio_mouse_handle_key_event(b->code, b->value);
@@ -191,7 +77,7 @@ void virtio_mouse_handle_event(struct virtio_input_event *b)
         virtio_mouse_handle_rel_event(b->code, b->value);
         break;
     default:
-        LOGI("EV TYPE " $(b->type) " NOT RECOGNIZED");
+        LOGE("EV TYPE " $(b->type) " NOT RECOGNIZED");
     }
 }
 
@@ -217,7 +103,7 @@ static void irq_handler(void *data)
     struct virtio_queue_t *eventq = &vmouse->eventq;
     virtio_mmio_interrupt_ack(vmouse->desc);
     virtio_device_irq_handler(eventq, free_desc, vmouse);
-    virtio_mouse_request_event(vmouse->desc, eventq);
+    virtio_input_request_event(vmouse->desc, eventq);
 }
 
 int virtio_mouse_probe(device_t *this, xjil_value_t *value)
@@ -246,9 +132,8 @@ int virtio_mouse_probe(device_t *this, xjil_value_t *value)
     virtio_mmio_queue_set(desc, &vmouse->statusq, 1);
 
     struct virtio_queue_t *data = &vmouse->eventq;
-    virtio_mouse_supports_key(desc);
-    virtio_mouse_supports_rel(desc);
-    virtio_mouse_request_event(vmouse->desc, data);
+    virtio_mouse_check_if_support(desc);
+    virtio_input_request_event(vmouse->desc, data);
 
     init_waitqueue_head(&vmouse->wq_head);
     request_irq(irq, irq_handler, vmouse);

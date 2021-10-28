@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <virtio/virtio_ring.h>
+#include <virtio/virtio_input.h>
 
 #define VIRTIO_RING_SIZE (1 << 7)
 
@@ -27,3 +28,10 @@ enum
     MMIO_VIRTIO_MAGIC = 0x74726976UL,
     MMIO_VIRTIO_NUM = 8,
 };
+
+void virtio_input_config_select(volatile struct virtio_input_config *config, enum virtio_input_config_select select, int subsel);
+void virtio_input_config_supported(volatile struct virtio_input_config *config);
+void virtio_input_check_if_support(volatile struct virtio_input_config *config,
+                                   enum virtio_input_config_select select, int subsel,
+                                   uint list[], size_t len);
+void virtio_input_request_event(struct virtio_mmio_desc_t *desc, struct virtio_queue_t *data);

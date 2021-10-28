@@ -6,9 +6,13 @@
 #include <ipc.h>
 #include <gato/render.h>
 #include <list.h>
+#include <event.h>
+#include <input-event-codes.h>
 
 typedef int wid_t;
-#define WID_INVALID (-1)
+
+#define WID_MAX 256
+#define WID_INVALID WID_MAX
 
 struct window_config_t
 {
@@ -26,24 +30,24 @@ typedef struct window_t
     color_t bg;
 } window_t;
 
-#define WM_MAX_ID 256
-
 struct window_manager_t
 {
     struct list_head win_list;
-    struct window_t *win_ids[WM_MAX_ID];
+    struct window_t *win_ids[WID_MAX];
     surface_t base[1];
     color_t bg;
     wid_t cursor;
-
+    region_t update;
 } wm = {
     .cursor = WID_INVALID,
+    .update = {0, 0, 0, 0},
 };
 
 void wm_init(surface_t *base)
 {
     wm.base[0] = *base;
     wm.bg = RGB(0x8e3a81);
+    wm.update = (region_t){0, 0, base->width, base->height};
     init_list_head(&wm.win_list);
 }
 
@@ -52,24 +56,11 @@ void wm_cursor(wid_t id)
     wm.cursor = id;
 }
 
-void wm_flush()
-{
-    surface_clear(wm.base, wm.bg, 0, 0, wm.base->width, wm.base->height);
-
-    window_t *win;
-    list_for_each_entry(win, &wm.win_list, node)
-    {
-        surface_blit(wm.base, win->surface, win->config.x, win->config.y);
-        win->config.prev_x = win->config.x;
-        win->config.prev_y = win->config.y;
-    }
-}
-
 static wid_t wid_alloc(window_t *w)
 {
     wid_t id = WID_INVALID;
 
-    for (wid_t i = 0; i < WM_MAX_ID; i++)
+    for (wid_t i = 0; i < WID_MAX; i++)
     {
         if (wm.win_ids[i] == NULL)
         {
@@ -85,7 +76,7 @@ static wid_t wid_alloc(window_t *w)
 
 static void wid_free(wid_t id)
 {
-    if (id < WM_MAX_ID)
+    if (id < WID_MAX)
     {
         if (wm.win_ids[id])
         {
@@ -96,7 +87,7 @@ static void wid_free(wid_t id)
 
 static window_t *win_get(wid_t id)
 {
-    if (id < WM_MAX_ID)
+    if (id < WID_MAX)
     {
         return wm.win_ids[id];
     }
@@ -176,17 +167,27 @@ bool_t wm_window_hide(wid_t id)
     return TRUE;
 }
 
-static void wm_window_update_region(region_t r)
+void wm_flush(void)
 {
-    surface_clear(wm.base, wm.bg, r.x, r.y, r.w, r.h);
+    if (region_isempty(wm.update))
+        return;
 
-    window_t *w;
-    list_for_each_entry(w, &wm.win_list, node)
+    surface_clear(wm.base, wm.bg, wm.update.x, wm.update.y, wm.update.w, wm.update.h);
+
+    window_t *win;
+    list_for_each_entry(win, &wm.win_list, node)
     {
-        surface_blit_region_xy(wm.base, w->surface, r, w->config.x, w->config.y);
-        w->config.prev_x = w->config.x;
-        w->config.prev_y = w->config.y;
+        surface_blit_region_xy(wm.base, win->surface, wm.update, win->config.x, win->config.y);
+        win->config.prev_x = win->config.x;
+        win->config.prev_y = win->config.y;
     }
+
+    wm.update = (region_t){0, 0, 0, 0};
+}
+
+static void wm_merge_update_region(region_t r)
+{
+    wm.update = region_union(r, wm.update);
 }
 
 void wm_window_update(wid_t id)
@@ -199,13 +200,12 @@ void wm_window_update(wid_t id)
 
     if (region_isempty(region_intersect(r1, r2)))
     {
-        wm_window_update_region(r1);
-        wm_window_update_region(r2);
+        wm_merge_update_region(r1);
+        wm_merge_update_region(r2);
     }
     else
     {
-        region_t r = region_union(r1, r2);
-        wm_window_update_region(r);
+        wm_merge_update_region(region_union(r1, r2));
     }
 }
 
@@ -216,7 +216,7 @@ void wm_window_raise(wid_t id)
 
     list_del_init(&w->node);
     list_add_tail(&w->node, &cursor->node);
-    wm_window_update_region((region_t){w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height});
+    wm_merge_update_region((region_t){w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height});
 }
 
 void wm_window_move(wid_t id, int dx, int dy)
@@ -235,12 +235,11 @@ wid_t wm_window_is_hit(int x, int y)
         if (region_hit((region_t){w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height}, x, y))
         {
             if (w->id != wm.cursor)
-                break;
+            {
+                return w->id;
+            }
         }
     }
-
-    if (w != NULL)
-        return w->id;
 
     return WID_INVALID;
 }
@@ -278,17 +277,25 @@ static void draw_win_framewire(wid_t id)
 
 static void draw_wins(surface_t *base)
 {
-    wid_t id0 = wm_window_create(50, 50, 250, 180, ARGB(0));
-    wid_t id1 = wm_window_create(250, 150, 250, 180, ARGB(0));
-    wid_t id2 = wm_window_create(150, 200, 250, 180, ARGB(0));
+    static int a[][4] = {
+        {50, 50, 250, 180},
+        {250, 150, 250, 180},
+        {150, 200, 250, 180},
+    };
 
-    draw_win_framewire(id0);
-    draw_win_framewire(id1);
-    draw_win_framewire(id2);
+    // for (int i = 0; i < sizeof(a) / sizeof(a[0]); i++)
+    // {
+    //     wid_t id = wm_window_create(a[i][0], a[i][1], a[i][2], a[i][3], ARGB(0));
+    //     draw_win_framewire(id);
+    //     wm_window_show(id);
+    // }
 
-    wm_window_show(id0);
-    wm_window_show(id1);
-    wm_window_show(id2);
+    for (int i = 0; i < 50; i++)
+    {
+        wid_t id = wm_window_create(50 + i * 4, 50 + i * 4, 250, 180, ARGB(0));
+        draw_win_framewire(id);
+        wm_window_show(id);
+    }
 }
 
 static wid_t draw_cursor(int x, int y)
@@ -299,7 +306,7 @@ static wid_t draw_cursor(int x, int y)
     draw_polygon(win->surface, (point_t[]){{0, 0}, {14.2, 14.2}, {8.4, 14.3}, {12.9, 23.1}, {9.6, 25.0}, {4.6, 15.8}, {0, 19.4}}, 7, (style_t){
         fill_color : RGB(0xffffff),
         stroke_color : RGB(0),
-        stroke_width : 1,
+        stroke_width : 0.5,
     });
     wm_window_show(id);
     return id;
@@ -314,6 +321,7 @@ static void move_cursor(wid_t id, int x, int y)
         w->config.x = x;
         w->config.y = y;
     }
+    wm_window_update(id);
 }
 
 static int exit_flag = 0;
@@ -325,7 +333,7 @@ int main(int argc, char **argv)
     uint32_t width, height, stride;
     usys_framebuffer_get_info(&width, &height, &stride);
     printf("[%d %d %d]\n", width, height, stride);
-    int mouse_x = width / 2, mouse_y = height / 2;
+    int prev_mouse_x = width / 2, prev_mouse_y = height / 2;
 
     surface_t *base = &(surface_t){0};
     surface_wrap(base, (color_t *)addr, width, height);
@@ -333,10 +341,10 @@ int main(int argc, char **argv)
     wm_init(base);
     draw_wins(base);
 
-    wid_t cursor = draw_cursor(mouse_x, mouse_y);
+    wid_t cursor = draw_cursor(prev_mouse_x, prev_mouse_y);
     wm_cursor(cursor);
 
-    wm_flush(RGB(0x8e3a81));
+    wm_flush();
     usys_framebuffer_present();
 
     int event = usys_event_create();
@@ -345,57 +353,87 @@ int main(int argc, char **argv)
 
     while (1)
     {
-        struct event_t e;
+        struct input_event_t e;
         struct kobj_poll_desc_t desc = {
             .slot = event,
             .signals = 1,
         };
         usys_object_wait_many(&desc, 1);
 
+        int mouse_x = prev_mouse_x;
+        int mouse_y = prev_mouse_y;
         int dx = 0, dy = 0;
         while (1)
         {
             int ret = usys_event_read(&e);
             if (ret <= 0)
                 break;
-            if (e.type == EVENT_TYPE_MOUSE_MOVE)
+            if (e.type == EV_REL)
             {
-                // printf("[%d %d]\n", e.e.mouse_move.x, e.e.mouse_move.y);
-                dx += e.e.mouse_move.x;
-                dy += e.e.mouse_move.y;
+
+                if (e.code == REL_X)
+                {
+                    dx += (int)e.value;
+                }
+                else if (e.code == REL_Y)
+                {
+                    dy += (int)e.value;
+                }
             }
-            else if (e.type == EVENT_TYPE_MOUSE_DOWN)
+            if (e.type == EV_ABS)
             {
-                is_press = 1;
-                printf("[down %d]\n", e.e.mouse_down.button);
-                focused_wid = wm_window_click(mouse_x, mouse_y);
+                if (e.code == ABS_X)
+                {
+                    dx = (int)e.value - mouse_x;
+                }
+                else if (e.code == ABS_Y)
+                {
+                    dy = (int)e.value - mouse_y;
+                }
             }
-            else if (e.type == EVENT_TYPE_MOUSE_UP)
+            else if (e.type == EV_KEY)
             {
-                is_press = 0;
-                printf("[up %d]\n", e.e.mouse_up.button);
+                if (e.code == BTN_LEFT)
+                {
+                    if (e.value == 1)
+                    {
+                        is_press = 1;
+                        printf("[down]\n");
+                        focused_wid = wm_window_click(mouse_x, mouse_y);
+                    }
+                    else
+                    {
+                        is_press = 0;
+                        printf("[up]\n");
+                    }
+                }
             }
         }
 
-        int mouse_dx = clamp(mouse_x + dx, 1, wm.base->width - 1) - mouse_x;
-        int mouse_dy = clamp(mouse_y + dy, 1, wm.base->height - 1) - mouse_y;
+        mouse_x = clamp(mouse_x + dx, 1, wm.base->width - 1);
+        mouse_y = clamp(mouse_y + dy, 1, wm.base->height - 1);
 
-        if ((mouse_dx || mouse_dy))
+        int real_dx = mouse_x - prev_mouse_x;
+        int real_dy = mouse_y - prev_mouse_y;
+
+        if ((real_dx || real_dy))
         {
 
             if (is_press)
             {
-                wid_t id = wm_window_is_hit(mouse_x, mouse_y);
+                wid_t id = wm_window_is_hit(prev_mouse_x, prev_mouse_y);
                 if (id != WID_INVALID)
-                    wm_window_move(id, mouse_dx, mouse_dy);
+                    wm_window_move(id, real_dx, real_dy);
             }
 
-            mouse_x += mouse_dx;
-            mouse_y += mouse_dy;
-            usys_framebuffer_present();
             move_cursor(cursor, mouse_x, mouse_y);
-            wm_window_update(cursor);
         }
+
+        prev_mouse_x = mouse_x;
+        prev_mouse_y = mouse_y;
+
+        wm_flush();
+        usys_framebuffer_present();
     }
 
     while (exit_flag != 1)

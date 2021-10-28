@@ -79,4 +79,4 @@ u64_t usys_framebuffer_create(u64_t addr);
 void usys_framebuffer_get_info(uint32_t *width, uint32_t *height, uint32_t *stride);
 void usys_framebuffer_present();
 int usys_event_create();
-int usys_event_read(struct event_t *e);
+int usys_event_read(struct input_event_t *e);

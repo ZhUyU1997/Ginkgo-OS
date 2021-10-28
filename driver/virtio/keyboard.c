@@ -14,7 +14,7 @@
 #include <interrupt/interrupt.h>
 #include <core/semaphore.h>
 #include <core/waitqueue.h>
-#include <core/events.h>
+#include <core/input-event-codes.h>
 
 class(virtio_keyboard_t, device_t)
 {
@@ -26,48 +26,9 @@ class(virtio_keyboard_t, device_t)
 
 class_impl(virtio_keyboard_t, device_t){};
 
-void virtio_keyboard_supports_key(struct virtio_mmio_desc_t *desc)
-{
-    volatile struct virtio_input_config *config = (struct virtio_input_config *)virtio_mmio_get_config(desc);
-    config->select = VIRTIO_INPUT_CFG_EV_BITS;
-    config->subsel = EV_KEY;
-}
-
-void virtio_keyboard_request_event(struct virtio_mmio_desc_t *desc, struct virtio_queue_t *data)
-{
-    while (1)
-    {
-        struct virtio_input_event *event = calloc(1, sizeof(struct virtio_input_event));
-        if (!virtio_send_command_1(data, VRING_DESC(event)))
-            return;
-        virtio_mmio_notify(desc);
-    }
-}
-
 static uint32 virtio_block_get_features(uint32 features)
 {
     return 0;
-}
-
-void virtio_keyboard_handle_syn_event(uint16 code, uint32 value)
-{
-    switch (code)
-    {
-    case SYN_REPORT:
-        LOGI("report");
-        break;
-    case SYN_CONFIG:
-        LOGI("config");
-        break;
-    case SYN_MT_REPORT:
-        LOGI("mt report");
-        break;
-    case SYN_DROPPED:
-        LOGI("dropped");
-        break;
-    default:
-        LOGI("code " $(code) " not recognized");
-    }
 }
 
 void virtio_keyboard_handle_key_event(uint16 code, uint32 value)
@@ -80,7 +41,6 @@ void virtio_keyboard_handle_event(struct virtio_input_event *b)
     switch (b->type)
     {
     case EV_SYN:
-        virtio_keyboard_handle_syn_event(b->code, b->value);
         break;
     case EV_KEY:
         virtio_keyboard_handle_key_event(b->code, b->value);
@@ -112,7 +72,7 @@ static void irq_handler(void *data)
     struct virtio_queue_t *eventq = &vkb->eventq;
     virtio_mmio_interrupt_ack(vkb->desc);
     virtio_device_irq_handler(eventq, free_desc, vkb);
-    virtio_keyboard_request_event(vkb->desc, eventq);
+    virtio_input_request_event(vkb->desc, eventq);
 }
 
 int virtio_keyboard_probe(device_t *this, xjil_value_t *value)
@@ -141,8 +101,7 @@ int virtio_keyboard_probe(device_t *this, xjil_value_t *value)
     virtio_mmio_queue_set(desc, &vkb->statusq, 1);
 
     struct virtio_queue_t *data = &vkb->eventq;
-    virtio_keyboard_supports_key(desc);
-    virtio_keyboard_request_event(vkb->desc, data);
+    virtio_input_request_event(vkb->desc, data);
 
     init_waitqueue_head(&vkb->wq_head);
     request_irq(irq, irq_handler, vkb);
