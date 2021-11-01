@@ -40,7 +40,7 @@ enum task_status_t
 	TASK_STATUS_EXIT = 3,
 };
 
-#define MAX_SLOTS_SIZE 64
+#define MAX_SLOTS_SIZE 128
 
 #define PROCESS_OBJ_ID 0
 #define VMSPACE_OBJ_ID 1
@@ -102,16 +102,18 @@ void thread_exit(thread_t *);
 void thread_need_sched(thread_t *);
 void thread_clear_sched_flag(thread_t *);
 
-int slot_alloc(process_t *process);
-kobject_t *slot_get(process_t *process, int slot);
+slot_t slot_alloc(process_t *process);
+kobject_t *slot_get(process_t *process, slot_t slot);
 
-void _slot_install(process_t *process, int slot_id, kobject_t *obj);
-int _slot_alloc_install(process_t *process, kobject_t *obj);
+void _slot_install(process_t *process, slot_t slot_id, kobject_t *obj);
+slot_t _slot_alloc_install(process_t *process, kobject_t *obj);
+void slot_uninstall(process_t *process, slot_t slot_id);
 
 #define slot_install(_1, _2, _3) _slot_install(_1, _2, dynamic_cast(kobject_t)(_3))
 #define slot_alloc_install(_1, _2) _slot_alloc_install(_1, dynamic_cast(kobject_t)(_2))
 
-int slot_copy(process_t *src, process_t *dest, int slot);
+slot_t slot_copy(process_t *src, process_t *dest, slot_t slot);
+slot_t sys_slot_copy(slot_t dest, slot_t slot);
 
 void do_task_init();
 void do_user_init();

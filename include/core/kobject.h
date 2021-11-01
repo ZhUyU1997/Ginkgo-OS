@@ -28,7 +28,7 @@ static void unref(kobject_t *this)
 
 struct kobj_poll_desc_t
 {
-    int slot;
+    slot_t slot;
     uint32_t signals;
     uint32_t rsignals;
 };

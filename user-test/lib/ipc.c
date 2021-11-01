@@ -3,11 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#define SERVER_STACK_BASE 0x30000000UL
 #define SERVER_STACK_SIZE 0x4000UL
-#define SERVER_BUF_BASE 0x30400000UL
 #define SERVER_BUF_SIZE 0x4000UL
-#define CLIENT_BUF_BASE 0x30800000UL
 #define CLIENT_BUF_SIZE 0x4000UL
 #define MAX_CLIENT 16
 
@@ -16,10 +13,11 @@ ipc_msg_t *ipc_create_msg(ipc_struct_t *icb, u64_t data_len, u64_t cap_slot_numb
     ipc_msg_t *ipc_msg;
     int i;
 
-    if(sizeof(*ipc_msg) + data_len + sizeof(u64_t) * cap_slot_number > CLIENT_BUF_SIZE)
+    if (sizeof(*ipc_msg) + data_len + sizeof(u64_t) * cap_slot_number > CLIENT_BUF_SIZE)
     {
         printf("Out of buf\n");
-        while(1);
+        while (1)
+            ;
         return NULL;
     }
 
@@ -87,36 +85,21 @@ int ipc_destroy_msg(ipc_msg_t *ipc_msg)
 
 int ipc_register_server(server_handler server_handler)
 {
-    struct ipc_vm_config vm_config = {
-        .stack_base_addr = SERVER_STACK_BASE,
-        .stack_size = SERVER_STACK_SIZE,
-        .buf_base_addr = SERVER_BUF_BASE,
-        .buf_size = SERVER_BUF_SIZE,
-    };
-    return usys_register_server((u64_t)server_handler, MAX_CLIENT, (u64_t)&vm_config);
+    return usys_register_server((u64_t)server_handler, MAX_CLIENT);
 }
 
 int ipc_register_named_server(const char *name, server_handler server_handler)
 {
-    struct ipc_vm_config vm_config = {
-        .stack_base_addr = SERVER_STACK_BASE,
-        .stack_size = SERVER_STACK_SIZE,
-        .buf_base_addr = SERVER_BUF_BASE,
-        .buf_size = SERVER_BUF_SIZE,
-    };
-    return usys_register_named_server(name, (u64_t)server_handler, MAX_CLIENT, (u64_t)&vm_config);
+    return usys_register_named_server(name, (u64_t)server_handler, MAX_CLIENT);
 }
 
 int ipc_register_client(int server_thread_cap, ipc_struct_t *ipc_struct)
 {
     int conn_cap;
 
-    struct ipc_vm_config vm_config = {
-        .buf_base_addr = CLIENT_BUF_BASE,
-        .buf_size = CLIENT_BUF_SIZE,
-    };
+    struct ipc_vm_config vm_config = {};
 
-    conn_cap = usys_register_client((u32_t)server_thread_cap, (u64_t)&vm_config);
+    conn_cap = usys_register_client((u32_t)server_thread_cap, (u64_t)&vm_config, CLIENT_BUF_SIZE);
 
     if (conn_cap < 0)
         return -1;
@@ -131,15 +114,13 @@ int ipc_register_client_by_name(const char *name, ipc_struct_t *ipc_struct)
 {
     int conn_cap;
 
-    struct ipc_vm_config vm_config = {
-        .buf_base_addr = CLIENT_BUF_BASE,
-        .buf_size = CLIENT_BUF_SIZE,
-    };
+    struct ipc_vm_config vm_config = {0};
 
-    conn_cap = usys_register_client_by_name(name, (u64_t)&vm_config);
+    conn_cap = usys_register_client_by_name(name, (u64_t)&vm_config, CLIENT_BUF_SIZE);
 
     if (conn_cap < 0)
         return -1;
+
     ipc_struct->shared_buf = vm_config.buf_base_addr;
     ipc_struct->shared_buf_len = vm_config.buf_size;
     ipc_struct->conn_cap = conn_cap;

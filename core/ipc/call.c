@@ -55,7 +55,6 @@ static u64_t thread_migrate_to_server(ipc_connection_t *conn, u64_t arg)
     // ipc_return sets context,  reset it
     target->context.ra = (unsigned long)ret_from_exception;
     target->context.sp = (unsigned long)regs;
-    target->thread_info.regs = regs;
 
     schedule_to(target);
     return 0;
@@ -74,11 +73,12 @@ u64_t sys_ipc_call(u32_t conn_cap, ipc_msg_t *ipc_msg)
     if (ipc_msg != NULL)
     {
         // transfer all the capbiliies of client thread to
-        copy_to_user((char *)&ipc_msg->server_conn_cap, (char *)&conn->server_conn_cap, sizeof(u64_t));
+        copy_to_user((char *)&ipc_msg->client_slot, (char *)&conn->client_slot, sizeof(u64_t));
+        copy_to_user((char *)&ipc_msg->server_conn_slot, (char *)&conn->server_conn_slot, sizeof(u64_t));
         ipc_send_cap(conn, ipc_msg);
     }
 
     u64_t arg = conn->buf.server_user_addr;
     thread_migrate_to_server(conn, arg);
-    return thread_self()->thread_info.regs->a0;
+    return conn->return_value;
 }

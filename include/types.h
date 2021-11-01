@@ -81,3 +81,5 @@ typedef struct
 		_amax > _bmax ? _amax : _bmax; \
 	})
 #define clamp(v, a, b) min(max(a, v), b)
+
+typedef int slot_t;

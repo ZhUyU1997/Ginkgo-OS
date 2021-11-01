@@ -41,7 +41,7 @@ void schedule_to(thread_t *thread)
 
     thread_t *current = thread_self();
     current->status = TASK_STATUS_SUSPEND;
-    init_list_head(&current->ready_queue_node);
+    scheduler_dequeue_task(current);
 
     thread_t *old = current;
     current = thread_self_set(thread);
@@ -60,7 +60,7 @@ void schedule()
 
     if ((!(current->thread_info.flags & NEED_RESCHED)) && current->status == TASK_STATUS_RUNNING)
     {
-        LOGI("continue to run");
+        // LOGI("continue to run");
         return;
     }
 

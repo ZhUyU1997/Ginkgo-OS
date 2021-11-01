@@ -9,7 +9,7 @@
 #include <smp.h>
 #include <string.h>
 
-class_impl(thread_t){};
+class_impl(thread_t, kobject_t){};
 
 constructor(thread_t)
 {
@@ -55,7 +55,6 @@ thread_t *kthread_create(void (*func)(), u64_t arg)
     thread->context.ra = (unsigned long)task_helper;
     thread->context.s0 = (unsigned long)func;
     thread->context.sp = thread->thread_info.kernel_sp;
-    thread->thread_info.regs = task_pt_regs(thread);
 
     LOGI("context.sp:" $(thread->context.sp));
 
@@ -83,13 +82,12 @@ thread_t *thread_create(process_t *process, void *stack, void *pc, void *arg)
     regs->sstatus = csr_read(sstatus);
     regs->sstatus &= ~(SSTATUS_SPP);
     regs->sstatus &= ~(SSTATUS_SIE); //  we must disable interrupt because ret_from_exception restores the sstatus
-    regs->sstatus |= SSTATUS_SPIE | SSTATUS_SPIE;
+    regs->sstatus |= SSTATUS_SPIE | SSTATUS_SPIE | SR_FS;
     LOGE("regs->sp:" $(regs->sp));
     void ret_from_exception();
 
     thread->context.ra = (unsigned long)ret_from_exception;
     thread->context.sp = (unsigned long)regs;
-    thread->thread_info.regs = regs;
 
     LOGI("context.sp:" $(thread->context.sp));
 
@@ -98,11 +96,11 @@ thread_t *thread_create(process_t *process, void *stack, void *pc, void *arg)
     return thread;
 }
 
-int sys_thread_create(u64_t process_slot, void *stack, void *pc, void *arg)
+slot_t sys_thread_create(slot_t process_slot, void *stack, void *pc, void *arg)
 {
     process_t *process = dynamic_cast(process_t)(slot_get(process_self(), process_slot));
     thread_t *thread = thread_create(process, stack, pc, arg);
-    int slot = slot_alloc_install(process_self(), thread);
+    slot_t slot = slot_alloc_install(process_self(), thread);
     return slot;
 }
 
@@ -202,7 +200,6 @@ void do_task_init()
     idle->status = TASK_STATUS_RUNNING;
     idle->kstack = stack0[smp_processor_id()];
     idle->thread_info.kernel_sp = idle->kstack + THREAD_SIZE;
-    idle->thread_info.regs = task_pt_regs(idle);
     thread_self_set(idle);
 
     asm volatile("mv tp, %0" ::"r"(idle));

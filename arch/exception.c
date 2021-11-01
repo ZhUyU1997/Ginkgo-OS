@@ -136,7 +136,12 @@ void do_IRQ(struct pt_regs *regs)
 
         default:
         {
-            printv("\e[31mException Description: " $(get_scause_info(scause)) "\n");
+            printv("\e[31m");
+            thread_t *self = thread_self();
+            if (self)
+                printv("Thread: " $(self) " "$(self->name) "\n");
+
+            printv("Exception Description: " $(get_scause_info(scause)) "\n");
             printv("sepc: " $(regs->sepc) "\n");
             printv("ra: " $(regs->ra) "\n");
             printv("sp: " $(regs->sp) "\n");

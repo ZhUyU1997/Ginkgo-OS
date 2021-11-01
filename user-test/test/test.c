@@ -4,6 +4,7 @@
 #include <ipc.h>
 #include <types.h>
 #include <stdio.h>
+#include <wm.h>
 
 void test_vmo()
 {
@@ -28,13 +29,13 @@ void test_vmo_map()
 void test_nanosleep()
 {
     printf("test_nanosleep:start\n");
-    usys_nanosleep(usys_deadline_after(100000000)); //100ms
+    usys_nanosleep(usys_deadline_after(100000000)); // 100ms
     printf("test_nanosleep:end\n");
 }
 
 void test_futex()
 {
-    //TODO: write UT
+    // TODO: write UT
     int i = 1;
     printf("test_futex:start\n");
     // usys_futex_wait(&i, 1);
@@ -66,6 +67,14 @@ void test_stdio()
     printf("test stdio end\n");
 }
 
+void test_wm()
+{
+    // do_wm_init();
+    // wid_t id = wm_window_create(0, 0, 100, 100, RGB(0xff));
+    // wm_window_show(id);
+    // wm_window_move(id, 100, 100);
+}
+
 int main(int argc, char **argv)
 {
     printf("argc %d\n", argc);
@@ -81,5 +90,6 @@ int main(int argc, char **argv)
     test_futex();
     test_vfs();
     test_stdio();
+    test_wm();
     return 0;
 }

@@ -2,48 +2,54 @@
 #define __NR_ni_syscall 0
 #define __NR_console_putc 1
 #define __NR_console_puts 2
-#define __NR_process_create 3
-#define __NR_process_exit 4
-#define __NR_thread_create 5
-#define __NR_thread_exit 6
-#define __NR_vmo_create 7
-#define __NR_vmo_write 8
-#define __NR_vmo_read 9
-#define __NR_vmo_map 10
-#define __NR_register_server 11
-#define __NR_register_named_server 12
-#define __NR_register_client 13
-#define __NR_register_client_by_name 14
-#define __NR_ipc_call 15
-#define __NR_ipc_return 16
-#define __NR_nanosleep 17
-#define __NR_clock_get 18
-#define __NR_clock_get_monotonic 19
-#define __NR_ticks_get 20
-#define __NR_ticks_per_second 21
-#define __NR_deadline_after 22
-#define __NR_yield 23
-#define __NR_futex_wait 24
-#define __NR_futex_wake 25
-#define __NR_object_wait_many 26
-#define __NR_object_signal 27
-#define __NR_block_read 28
-#define __NR_block_write 29
-#define __NR_block_capacity 30
-#define __NR_block_size 31
-#define __NR_block_count 32
-#define __NR_framebuffer_create 33
-#define __NR_framebuffer_get_info 34
-#define __NR_framebuffer_present 35
-#define __NR_event_create 36
-#define __NR_event_read 37
-#define __NR_syscalls 38
+#define __NR_slot_copy 3
+#define __NR_process_create 4
+#define __NR_process_exit 5
+#define __NR_thread_create 6
+#define __NR_thread_exit 7
+#define __NR_vmo_create 8
+#define __NR_vmo_write 9
+#define __NR_vmo_read 10
+#define __NR_vmo_map 11
+#define __NR_register_server 12
+#define __NR_register_named_server 13
+#define __NR_register_client 14
+#define __NR_register_client_by_name 15
+#define __NR_ipc_call 16
+#define __NR_ipc_return 17
+#define __NR_nanosleep 18
+#define __NR_clock_get 19
+#define __NR_clock_get_monotonic 20
+#define __NR_ticks_get 21
+#define __NR_ticks_per_second 22
+#define __NR_deadline_after 23
+#define __NR_yield 24
+#define __NR_futex_wait 25
+#define __NR_futex_wake 26
+#define __NR_object_wait_many 27
+#define __NR_object_signal 28
+#define __NR_block_read 29
+#define __NR_block_write 30
+#define __NR_block_capacity 31
+#define __NR_block_size 32
+#define __NR_block_count 33
+#define __NR_framebuffer_create 34
+#define __NR_framebuffer_get_info 35
+#define __NR_framebuffer_present 36
+#define __NR_event_create 37
+#define __NR_event_read 38
+#define __NR_fifo_write 39
+#define __NR_fifo_read 40
+#define __NR_fifo_create 41
+#define __NR_fifo_destory 42
+#define __NR_syscalls 43
 
 #ifdef SYSCALL_IMPL
 
 extern void sys_ni_syscall();
 extern void sys_console_putc();
 extern void sys_console_puts();
+extern void sys_slot_copy();
 extern void sys_process_create();
 extern void sys_process_exit();
 extern void sys_thread_create();
@@ -79,11 +85,16 @@ extern void sys_framebuffer_get_info();
 extern void sys_framebuffer_present();
 extern void sys_event_create();
 extern void sys_event_read();
+extern void sys_fifo_write();
+extern void sys_fifo_read();
+extern void sys_fifo_create();
+extern void sys_fifo_destory();
 
 void *sys_call_table[__NR_syscalls] = {
 	[__NR_ni_syscall] = sys_ni_syscall,
 	[__NR_console_putc] = sys_console_putc,
 	[__NR_console_puts] = sys_console_puts,
+	[__NR_slot_copy] = sys_slot_copy,
 	[__NR_process_create] = sys_process_create,
 	[__NR_process_exit] = sys_process_exit,
 	[__NR_thread_create] = sys_thread_create,
@@ -119,5 +130,9 @@ void *sys_call_table[__NR_syscalls] = {
 	[__NR_framebuffer_present] = sys_framebuffer_present,
 	[__NR_event_create] = sys_event_create,
 	[__NR_event_read] = sys_event_read,
+	[__NR_fifo_write] = sys_fifo_write,
+	[__NR_fifo_read] = sys_fifo_read,
+	[__NR_fifo_create] = sys_fifo_create,
+	[__NR_fifo_destory] = sys_fifo_destory,
 };
 #endif

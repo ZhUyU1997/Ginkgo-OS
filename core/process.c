@@ -5,7 +5,7 @@
 #include <core/vmspace.h>
 #include <vfs/vfs.h>
 
-int slot_alloc(process_t *process)
+slot_t slot_alloc(process_t *process)
 {
 	assert(process);
 
@@ -23,7 +23,7 @@ int slot_alloc(process_t *process)
 	return -1;
 }
 
-kobject_t *slot_get(process_t *process, int slot)
+kobject_t *slot_get(process_t *process, slot_t slot)
 {
 	unsigned int size = process->slot_table.slots_size;
 	kobject_t **slots = process->slot_table.slots;
@@ -35,18 +35,18 @@ kobject_t *slot_get(process_t *process, int slot)
 	return NULL;
 }
 
-void _slot_install(process_t *process, int slot_id, kobject_t *obj)
+void _slot_install(process_t *process, slot_t slot_id, kobject_t *obj)
 {
 	assert(process && obj);
 
 	process->slot_table.slots[slot_id] = obj;
 }
 
-int _slot_alloc_install(process_t *process, kobject_t *obj)
+slot_t _slot_alloc_install(process_t *process, kobject_t *obj)
 {
 	assert(process && obj);
 
-	int slot = slot_alloc(process);
+	slot_t slot = slot_alloc(process);
 
 	if (slot < 0)
 	{
@@ -56,11 +56,32 @@ int _slot_alloc_install(process_t *process, kobject_t *obj)
 	return slot;
 }
 
-int slot_copy(process_t *src, process_t *dest, int slot)
+void slot_uninstall(process_t *process, slot_t slot_id)
+{
+	assert(process);
+	kobject_t *obj = process->slot_table.slots[slot_id];
+	process->slot_table.slots[slot_id] = NULL;
+	delete (obj);
+}
+
+slot_t slot_copy(process_t *src, process_t *dest, slot_t slot)
 {
 	kobject_t *obj = slot_get(src, slot);
-	int ret = slot_alloc_install(dest, obj);
+	slot_t ret = slot_alloc_install(dest, obj);
 	return ret;
+}
+
+slot_t sys_slot_copy(slot_t dest, slot_t slot)
+{
+	kobject_t *obj = slot_get(process_self(), slot);
+	process_t *pdest = dynamic_cast(process_t)(slot_get(process_self(), dest));
+
+	if (pdest)
+	{
+		slot_t ret = slot_alloc_install(pdest, obj);
+		return ret;
+	}
+	return -1;
 }
 
 int sys_process_create(void)
@@ -184,7 +205,7 @@ process_t *launch_user_init(process_t *parent, const char *filename)
 	thread_t *thread = thread_create(process, (void *)sp, (void *)pc, NULL);
 	thread->name = filename;
 
-	LOGD("thread "$(thread)"["$(filename)"]");
+	LOGD("thread " $(thread) "[" $(filename) "]");
 	thread_resume(thread);
 
 	return process;
@@ -205,7 +226,8 @@ void do_user_init()
 	vfs_mount("virtio-block", "/", "cpio", MOUNT_RO);
 	// launch_user_init(root, "/idle");
 	launch_user_init(root, "/vfs_server");
-	// launch_user_init(root, "/test");
 	launch_user_init(root, "/wm");
+	launch_user_init(root, "/game");
+
 	LOGD("exit");
 }

@@ -16,6 +16,7 @@
 
 SYSFUNC_DEF(console_putc);
 SYSFUNC_DEF(console_puts);
+SYSFUNC_DEF(slot_copy);
 SYSFUNC_DEF(process_create);
 SYSFUNC_DEF(process_exit);
 SYSFUNC_DEF(vmo_create);
@@ -49,3 +50,7 @@ SYSFUNC_DEF(framebuffer_get_info);
 SYSFUNC_DEF(framebuffer_present);
 SYSFUNC_DEF(event_create);
 SYSFUNC_DEF(event_read);
+SYSFUNC_DEF(fifo_write);
+SYSFUNC_DEF(fifo_read);
+SYSFUNC_DEF(fifo_create);
+SYSFUNC_DEF(fifo_destory);

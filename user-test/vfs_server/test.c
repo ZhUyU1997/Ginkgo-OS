@@ -35,17 +35,15 @@ struct block_t block_dev = {
     .name = "virtio",
 };
 
-static int exit_flag = 0;
 int main(int argc, char **argv)
 {
     block_dev.blksz = usys_block_size();
     block_dev.blkcnt = usys_block_count();
 
     vfs_mount(&block_dev, &filesystem_cpio, "/", MOUNT_RO);
-
     ipc_register_named_server("vfs", ipc_handler);
 
-    while (exit_flag != 1)
+    while (1)
         usys_yield();
 
     return 0;

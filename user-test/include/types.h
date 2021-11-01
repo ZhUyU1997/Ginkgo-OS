@@ -65,3 +65,5 @@ typedef struct
 {
 	volatile int counter;
 } atomic_t;
+
+typedef int slot_t;

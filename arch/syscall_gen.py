@@ -4,6 +4,7 @@ syscall_table = [
     "ni_syscall",
     "console_putc",
     "console_puts",
+    "slot_copy",
     "process_create",
     "process_exit",
     "thread_create",
@@ -40,6 +41,10 @@ syscall_table = [
     "framebuffer_present",
     "event_create",
     "event_read",
+    "fifo_write",
+    "fifo_read",
+    "fifo_create",
+    "fifo_destory",
 ]
 
 print("#pragma once")

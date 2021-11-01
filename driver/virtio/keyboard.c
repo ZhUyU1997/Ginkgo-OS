@@ -15,6 +15,9 @@
 #include <core/semaphore.h>
 #include <core/waitqueue.h>
 #include <core/input-event-codes.h>
+#include <core/event.h>
+
+#define LOGI(...)
 
 class(virtio_keyboard_t, device_t)
 {
@@ -34,6 +37,11 @@ static uint32 virtio_block_get_features(uint32 features)
 void virtio_keyboard_handle_key_event(uint16 code, uint32 value)
 {
     LOGI("code:" $(code) " value:" $((u64_t)value));
+    push_event(&(struct input_event_t){
+        .type = EV_KEY,
+        .code = code,
+        .value = value,
+    });
 }
 
 void virtio_keyboard_handle_event(struct virtio_input_event *b)

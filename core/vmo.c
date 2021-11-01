@@ -28,9 +28,9 @@ void vmo_init(vmobject_t *vmo, vmo_type_t type, size_t len, paddr_t paddr)
     else
     {
         /*
-		 * for stack, heap, we do not allocate the physical memory at
-		 * once
-		 */
+         * for stack, heap, we do not allocate the physical memory at
+         * once
+         */
         vmo->radix = new_radix();
         init_radix(vmo->radix);
     }
@@ -47,7 +47,7 @@ vmobject_t *vmo_create(u64_t size, u64_t type)
     return vmo;
 }
 
-int sys_vmo_create(u64_t size, u64_t type)
+slot_t sys_vmo_create(u64_t size, u64_t type)
 {
     vmobject_t *vmo = new (vmobject_t);
 
@@ -55,7 +55,7 @@ int sys_vmo_create(u64_t size, u64_t type)
         goto out_fail;
     vmo_init(vmo, type, size, 0);
 
-    int slot = slot_alloc_install(process_self(), vmo);
+    slot_t slot = slot_alloc_install(process_self(), vmo);
     if (slot == -1)
         goto out_free_obj;
     return slot;
@@ -67,7 +67,7 @@ out_fail:
 
 #define WRITE_PMO 0
 #define READ_PMO 1
-static int read_write_vmo(u64_t slot, u64_t offset, u64_t user_buf,
+static int read_write_vmo(slot_t slot, u64_t offset, u64_t user_buf,
                           u64_t size, u64_t type)
 {
     vmobject_t *vmo;
@@ -108,31 +108,21 @@ out_fail:
     return r;
 }
 
-int sys_vmo_write(u64_t slot, u64_t offset, u64_t user_ptr, u64_t len)
+int sys_vmo_write(slot_t slot, u64_t offset, u64_t user_ptr, u64_t len)
 {
     return read_write_vmo(slot, offset, user_ptr, len, WRITE_PMO);
 }
 
-int sys_vmo_read(u64_t slot, u64_t offset, u64_t user_ptr, u64_t len)
+int sys_vmo_read(slot_t slot, u64_t offset, u64_t user_ptr, u64_t len)
 {
     return read_write_vmo(slot, offset, user_ptr, len, READ_PMO);
 }
 
-void *sys_vmo_map(u64_t slot, u64_t addr, u64_t prot, u64_t flags)
+void *vmo_map_thread(vmobject_t *vmo, thread_t *thread, u64_t addr, u64_t prot, u64_t flags)
 {
-    vmspace_t *vmspace;
-    vmobject_t *vmo;
-    process_t *target_process;
     int r;
 
-    vmo = dynamic_cast(vmobject_t)(slot_get(process_self(), slot));
-    if (!vmo)
-    {
-        r = -1;
-        goto out_fail;
-    }
-
-    vmspace = dynamic_cast(vmspace_t)(slot_get(process_self(), VMSPACE_OBJ_ID));
+    vmspace_t *vmspace = thread->vmspace;
 
     if (addr == NULL)
     {
@@ -158,4 +148,19 @@ void *sys_vmo_map(u64_t slot, u64_t addr, u64_t prot, u64_t flags)
 out_fail:
     LOGE("Failed to exec vmo_map");
     return r;
+}
+
+void *vmo_map(vmobject_t *vmo, u64_t addr, u64_t prot, u64_t flags)
+{
+    return vmo_map_thread(vmo, thread_self(), addr, prot, flags);
+}
+
+void *sys_vmo_map(slot_t slot, u64_t addr, u64_t prot, u64_t flags)
+{
+    vmobject_t *vmo = dynamic_cast(vmobject_t)(slot_get(process_self(), slot));
+
+    if (!vmo)
+        return -1;
+
+    return vmo_map(vmo, addr, prot, flags);
 }
