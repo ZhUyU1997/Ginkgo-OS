@@ -97,6 +97,21 @@ bool_t wm_window_config_get(window_t *win, struct window_config_t *config)
     ipc_destroy_msg(msg);
     return ret;
 }
+
+void wm_window_event_mask_set(window_t *win, uint64_t event_mask)
+{
+    ipc_msg_t *msg = ipc_create_msg(get_wm_ipc(), GET_WM_REQUEST_SIZE(WM_WINDOW_EVENT_MASK_SET), 0);
+    struct wm_request *fr = (struct wm_request *)ipc_get_msg_data(msg);
+    fr->req = WM_WINDOW_EVENT_MASK_SET;
+    GET_WM_REQUEST(param, WM_WINDOW_EVENT_MASK_SET, fr);
+
+    param->id = win->id;
+    param->event_mask = event_mask;
+
+    ipc_call(get_wm_ipc(), msg);
+    ipc_destroy_msg(msg);
+}
+
 bool_t wm_window_show(window_t *win)
 {
     ipc_msg_t *msg = ipc_create_msg(get_wm_ipc(), GET_WM_REQUEST_SIZE(WM_WINDOW_SHOW), 0);
@@ -143,20 +158,6 @@ void wm_window_raise(window_t *win)
     GET_WM_REQUEST(param, WM_WINDOW_RAISE, fr);
 
     param->id = win->id;
-
-    ipc_call(get_wm_ipc(), msg);
-    ipc_destroy_msg(msg);
-}
-void wm_window_move(window_t *win, int dx, int dy)
-{
-    ipc_msg_t *msg = ipc_create_msg(get_wm_ipc(), GET_WM_REQUEST_SIZE(WM_WINDOW_MOVE), 0);
-    struct wm_request *fr = (struct wm_request *)ipc_get_msg_data(msg);
-    fr->req = WM_WINDOW_MOVE;
-    GET_WM_REQUEST(param, WM_WINDOW_MOVE, fr);
-
-    param->id = win->id;
-    param->dx = dx;
-    param->dy = dy;
 
     ipc_call(get_wm_ipc(), msg);
     ipc_destroy_msg(msg);

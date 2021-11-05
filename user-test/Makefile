@@ -17,9 +17,9 @@ X_LIBS		= user
 X_LIBDIRS	= $(src)/lib
 
 
-MODULE		= lib test vfs_server wm game
+MODULE		= lib test vfs_server wm game dock eyes
 
-test vfs_server wm game: lib
+test vfs_server wm game dock eyes: lib
 
 X_PREPARE	:= $(src)/include/syscall_table.h
 

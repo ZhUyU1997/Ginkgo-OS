@@ -38,6 +38,7 @@ struct kobj_wait_queue_entry_t
     struct wait_queue_entry wq_entry;
     uint32_t signals;
     kobject_t *obj;
+    int wait_flag;
 };
 
 struct kobj_poll_wqueue_t

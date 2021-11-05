@@ -228,6 +228,8 @@ void do_user_init()
 	launch_user_init(root, "/vfs_server");
 	launch_user_init(root, "/wm");
 	launch_user_init(root, "/game");
+	launch_user_init(root, "/dock");
+	launch_user_init(root, "/eyes");
 
 	LOGD("exit");
 }

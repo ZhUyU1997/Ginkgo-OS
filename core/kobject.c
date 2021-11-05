@@ -75,8 +75,9 @@ void sys_object_wait_many(struct kobj_poll_desc_t *desc, int nr)
                 count++;
             }
 
-            if (!count)
+            if (!count && wqueue.entries[i].wait_flag == 0)
             {
+                wqueue.entries[i].wait_flag = 1; // Don't call add_wait_queue twice, otherwise list will be borken
                 init_waitqueue_func_entry(&wqueue.entries[i].wq_entry, kobj_poll_wake);
                 add_wait_queue(&obj->queue, &wqueue.entries[i].wq_entry);
             }
