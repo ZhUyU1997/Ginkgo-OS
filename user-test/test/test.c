@@ -21,7 +21,7 @@ void test_vmo_map()
     printf("slot:%d\n", slot);
     char buf[1024] = "hello vmo\n";
     usys_vmo_write(slot, 0, (u64_t)buf, 1024);
-    void *addr = usys_vmo_map(slot, NULL, VM_READ | VM_WRITE, 0);
+    void *addr = usys_vmo_map(slot, NULL, PROT_READ | PROT_WRITE, 0);
     printf("map addr:%p\n", addr);
     printf((const char *)addr);
 }

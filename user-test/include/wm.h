@@ -6,8 +6,9 @@
 #include <gato/surface.h>
 #include <event.h>
 #include <wm-types.h>
+#include <syscall.h>
 
-void wm_window_poll_event(window_t *win, wm_event_t *e);
+int wm_window_poll_event(window_t *win, wm_event_t *e, kduration_t *timeout);
 
 ////// IPC
 window_t *wm_window_create(int x, int y, int width, int height, color_t bg);

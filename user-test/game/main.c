@@ -89,7 +89,7 @@ void game_mine_sweeper(window_t *win)
         while (1)
         {
             wm_event_t e;
-            wm_window_poll_event(win, &e);
+            wm_window_poll_event(win, &e, NULL);
 
             if (WM_MOUSEBUTTONDOWN_EVENT == e.type)
             {

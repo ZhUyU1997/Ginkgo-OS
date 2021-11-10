@@ -56,16 +56,21 @@ int main(int argc, char **argv)
     wm_window_show(win);
 
     surface_t *base = surface_alloc(W, H);
+
+    eyes(base, 0, 0, 0, 0);
+    surface_cover(win->connect.surface, base, 0, 0);
+    wm_window_update(win);
+
     while (1)
     {
         wm_event_t e;
-        wm_window_poll_event(win, &e);
+        wm_window_poll_event(win, &e, NULL);
 
         if (WM_ROOT_ABS_EVENT == e.type)
         {
             struct window_config_t config;
             wm_window_config_get(win, &config);
-            eyes(base, config.prev_x, config.prev_y, e.root_abs_event.x_root, e.root_abs_event.y_root);
+            eyes(base, config.x, config.y, e.root_abs_event.x_root, e.root_abs_event.y_root);
             surface_cover(win->connect.surface, base, 0, 0);
             wm_window_update(win);
         }

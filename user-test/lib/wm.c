@@ -12,20 +12,15 @@ static inline ipc_struct_t *get_wm_ipc()
     return wm_client_ipc;
 }
 
-void wm_window_poll_event(window_t *win, wm_event_t *e)
+int wm_window_poll_event(window_t *win, wm_event_t *e, kduration_t *timeout)
 {
     struct kobj_poll_desc_t desc = {
         .slot = win->connect.event,
         .signals = 1,
     };
-    usys_object_wait_many(&desc, 1);
-
-    while (1)
-    {
-        int ret = usys_fifo_read(win->connect.event, e, sizeof(wm_event_t));
-        if (ret > 0)
-            break;
-    }
+    usys_object_wait_many(&desc, 1, timeout);
+    int ret = usys_fifo_read(win->connect.event, e, sizeof(wm_event_t));
+    return ret;
 }
 
 window_t *wm_window_create(int x, int y, int width, int height, color_t bg)
@@ -47,7 +42,7 @@ window_t *wm_window_create(int x, int y, int width, int height, color_t bg)
     win->connect = param->connect;
     win->id = ret;
 
-    void *addr = usys_vmo_map(win->connect.vmo, NULL, VM_READ | VM_WRITE, 0);
+    void *addr = usys_vmo_map(win->connect.vmo, NULL, PROT_READ | PROT_WRITE, 0);
     surface_wrap(win->connect.surface, (color_t *)addr, width, height);
     ipc_destroy_msg(msg);
     return win;

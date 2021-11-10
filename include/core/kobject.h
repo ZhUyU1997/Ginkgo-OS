@@ -46,6 +46,7 @@ struct kobj_poll_wqueue_t
     thread_t *poll_thread;
     struct kobj_poll_desc_t *desc;
     struct kobj_wait_queue_entry_t *entries;
+    bool_t timeout;
 };
 
 void object_signal(kobject_t *obj, uint32_t set_mask, uint32_t clear_mask);

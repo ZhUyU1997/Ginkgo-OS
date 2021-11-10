@@ -85,46 +85,6 @@ void wm_raise(wid_t id)
         list_add_tail(&w->node, &wm.win_list);
 }
 
-static void wm_flush(void)
-{
-    if (region_isempty(wm.update))
-        return;
-
-    surface_clear(wm.base, wm.bg, wm.update.x, wm.update.y, wm.update.w, wm.update.h);
-
-    window_t *win;
-    list_for_each_entry(win, &wm.win_list, node)
-    {
-        surface_blit_region_xy(wm.base, win->surface, wm.update, win->config.x, win->config.y);
-        win->config.prev_x = win->config.x;
-        win->config.prev_y = win->config.y;
-    }
-
-    wm.update = (region_t){0, 0, 0, 0};
-}
-
-static void wm_merge_update_region(region_t r)
-{
-    wm.update = region_union(r, wm.update);
-}
-
-static wid_t wm_window_is_hit(int x, int y)
-{
-    window_t *w = NULL;
-    list_for_each_entry_reverse(w, &wm.win_list, node)
-    {
-        if (region_hit((region_t){w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height}, x, y))
-        {
-            if (w->id != wm.cursor)
-            {
-                return w->id;
-            }
-        }
-    }
-
-    return WID_INVALID;
-}
-
 static void wm_send_event(wid_t id, wm_event_t e)
 {
     window_t *w = win_get(id);
@@ -140,6 +100,57 @@ void wm_send_render_event(struct wm_render_event_t e)
     usys_fifo_write(wm.event, (unsigned char *)&e, sizeof(struct wm_render_event_t));
 }
 
+static void wm_flush(void)
+{
+    window_t *win;
+
+    if (region_isempty(wm.update))
+        return;
+
+    surface_clear(wm.base, wm.bg, wm.update.x, wm.update.y, wm.update.w, wm.update.h);
+
+    list_for_each_entry(win, &wm.win_list, node)
+    {
+        surface_blit_region_xy(wm.base, win->surface, wm.update, win->config.x, win->config.y);
+    }
+
+    // list_for_each_entry(win, &wm.win_list, node)
+    // {
+    //     if (win->config.event_mask & WM_FLUSH_EVENT)
+    //     {
+    //         wm_send_event(
+    //             win->id,
+    //             (wm_event_t){
+    //                 .type = WM_FLUSH_EVENT,
+    //             });
+    //     }
+    // }
+
+    wm.update = (region_t){0, 0, 0, 0};
+}
+
+static void wm_merge_update_region(region_t r)
+{
+    wm.update = region_union(r, wm.update);
+}
+
+static wid_t wm_window_is_hit(int x, int y)
+{
+    window_t *w = NULL;
+    list_for_each_entry_reverse(w, &wm.win_list, node)
+    {
+        if (region_hit((region_t){w->config.x, w->config.y, w->surface->width, w->surface->height}, x, y))
+        {
+            if (w->id != wm.cursor)
+            {
+                return w->id;
+            }
+        }
+    }
+
+    return WID_INVALID;
+}
+
 static wid_t wm_window_create(int x, int y, int width, int height, color_t bg)
 {
     window_t *w = calloc(1, sizeof(window_t));
@@ -153,7 +164,7 @@ static wid_t wm_window_create(int x, int y, int width, int height, color_t bg)
     // w->event = usys_fifo_create(sizeof(struct wm_event_t) * 64);
     init_list_head(&w->node);
 
-    color_t *pixel = (color_t *)usys_vmo_map(w->vmo, NULL, VM_READ | VM_WRITE, 0);
+    color_t *pixel = (color_t *)usys_vmo_map(w->vmo, NULL, PROT_READ | PROT_WRITE, 0);
     surface_wrap(w->surface, pixel, width, height);
     surface_clear(w->surface, bg, 0, 0, width, height);
     return wid_alloc(w);
@@ -166,7 +177,7 @@ static void wm_window_raise(wid_t id)
 
     list_del_init(&w->node);
     list_add_tail(&w->node, &cursor->node);
-    wm_merge_update_region((region_t){w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height});
+    wm_merge_update_region((region_t){w->config.x, w->config.y, w->surface->width, w->surface->height});
 }
 
 static wid_t wm_window_click(int x, int y)
@@ -179,21 +190,14 @@ static wid_t wm_window_click(int x, int y)
     return id;
 }
 
-static void wm_window_update(wid_t id)
-{
-    window_t *w = win_get(id);
-    region_t r1 = {w->config.x, w->config.y, w->surface->width, w->surface->height};
-    region_t r2 = {w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height};
-
-    wm_merge_update_region(region_union(r1, r2));
-}
-
 static void wm_window_move(wid_t id, int dx, int dy)
 {
     window_t *w = win_get(id);
+    region_t r1 = {w->config.x, w->config.y, w->surface->width, w->surface->height};
+    region_t r2 = {w->config.x + dx, w->config.y + dy, w->surface->width, w->surface->height};
     w->config.x += dx;
     w->config.y += dy;
-    wm_window_update(id);
+    wm_merge_update_region(region_union(r1, r2));
 }
 
 static bool_t wm_window_show(wid_t id)
@@ -210,9 +214,12 @@ static bool_t wm_window_show(wid_t id)
         list_add_tail(&w->node, &cursor->node);
     }
     else
+    {
+        list_del_init(&w->node);
         list_add_tail(&w->node, &wm.win_list);
+    }
 
-    wm_merge_update_region((region_t){w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height});
+    wm_merge_update_region((region_t){w->config.x, w->config.y, w->surface->width, w->surface->height});
 
     return TRUE;
 }
@@ -281,10 +288,13 @@ static void move_cursor(wid_t id, int x, int y)
 
     if (x >= 0 && x < wm.base->width && y >= 0 && y < wm.base->height)
     {
+        region_t r1 = {w->config.x, w->config.y, w->surface->width, w->surface->height};
+        region_t r2 = {x, y, w->surface->width, w->surface->height};
+
         w->config.x = x;
         w->config.y = y;
+        wm_merge_update_region(region_union(r1, r2));
     }
-    wm_window_update(id);
 }
 
 void do_wm_event_loop()
@@ -312,6 +322,7 @@ void do_wm_event_loop()
     int event = usys_event_create();
     int is_press = 0;
     wid_t focused_wid = WID_INVALID;
+    wid_t hit_wid = WID_INVALID;
 
     while (1)
     {
@@ -327,7 +338,7 @@ void do_wm_event_loop()
             },
         };
 
-        usys_object_wait_many(descs, 2);
+        usys_object_wait_many(descs, 2, NULL);
 
         int mouse_x = prev_mouse_x;
         int mouse_y = prev_mouse_y;
@@ -377,8 +388,8 @@ void do_wm_event_loop()
                                 (wm_event_t){
                                     .type = WM_MOUSEBUTTONDOWN_EVENT,
                                     .mouse_buttondown_event = {
-                                        .x = mouse_x - win->config.prev_x,
-                                        .y = mouse_y - win->config.prev_y,
+                                        .x = mouse_x - win->config.x,
+                                        .y = mouse_y - win->config.y,
                                         .code = e.code,
                                     },
                                 });
@@ -455,8 +466,8 @@ void do_wm_event_loop()
                         (wm_event_t){
                             .type = WM_ABS_EVENT,
                             .abs_event = {
-                                .x = mouse_x - win->config.prev_x,
-                                .y = mouse_y - win->config.prev_y,
+                                .x = mouse_x - win->config.x,
+                                .y = mouse_y - win->config.y,
                                 .x_root = mouse_x,
                                 .y_root = mouse_y,
                             },
@@ -482,6 +493,18 @@ void do_wm_event_loop()
                     }
                 }
             }
+
+            if (hit_wid != WID_INVALID && hit_wid != id)
+            {
+                wm_send_event(hit_wid, (wm_event_t){.type = WM_MOUSE_OUT_EVENT});
+            }
+
+            if (id != WID_INVALID && hit_wid != id)
+            {
+                wm_send_event(id, (wm_event_t){.type = WM_MOUSE_IN_EVENT});
+            }
+
+            hit_wid = id;
 
             move_cursor(cursor, mouse_x, mouse_y);
         }

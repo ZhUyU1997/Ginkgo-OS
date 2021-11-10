@@ -23,9 +23,11 @@ class(vmobject_t, kobject_t)
 	vmo_type_t type;
 };
 
+typedef struct vmspace_t vmspace_t;
+
 vmobject_t *vmo_create(u64_t size, u64_t type);
 void vmo_init(vmobject_t *vmo, vmo_type_t type, size_t len, paddr_t paddr);
-void *vmo_map_thread(vmobject_t *vmo, thread_t *thread, u64_t addr, u64_t prot, u64_t flags);
+void *vmo_map_on_vmspace(vmobject_t *vmo, vmspace_t *vmspace, u64_t addr, u64_t prot, u64_t flags);
 void *vmo_map(vmobject_t *vmo, u64_t addr, u64_t prot, u64_t flags);
 
 slot_t sys_vmo_create(u64_t size, u64_t type);

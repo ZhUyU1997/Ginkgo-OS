@@ -12,7 +12,7 @@ typedef int wid_t;
 
 struct window_config_t
 {
-    int x, y, prev_x, prev_y, width, height;
+    int x, y, width, height;
     uint64_t event_mask;
 };
 
@@ -36,6 +36,9 @@ enum WM_EVENT_TYPE
     WM_KEYUP_EVENT = 1UL << 2,
     WM_MOUSEBUTTONDOWN_EVENT = 1UL << 3,
     WM_ROOT_ABS_EVENT = 1UL << 4,
+    WM_FLUSH_EVENT = 1UL << 5,
+    WM_MOUSE_IN_EVENT = 1UL << 6,
+    WM_MOUSE_OUT_EVENT = 1UL << 7,
 };
 
 typedef struct wm_event_t

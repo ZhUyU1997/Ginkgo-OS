@@ -9,8 +9,6 @@ u64_t fs_dispatch(struct fs_request *fr);
 
 static void ipc_handler(ipc_msg_t *ipc_msg)
 {
-    printf("ipc_msg %x\n", ipc_msg);
-
     struct fs_request *fr = ipc_get_msg_data(ipc_msg);
     s64_t ret = fs_dispatch(fr);
     ipc_return(ret);

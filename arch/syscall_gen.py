@@ -13,6 +13,7 @@ syscall_table = [
     "vmo_write",
     "vmo_read",
     "vmo_map",
+    "vmo_map_to_process",
     "register_server",
     "register_named_server",
     "register_client",

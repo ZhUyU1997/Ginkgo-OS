@@ -31,6 +31,7 @@ static void init_poll_wqueue(struct kobj_poll_wqueue_t *wqueue, struct kobj_poll
 
     copy_from_user((char *)wqueue->desc, (char *)desc, sizeof(struct kobj_poll_desc_t) * nr);
     wqueue->entries = calloc(1, sizeof(struct kobj_wait_queue_entry_t) * nr);
+    wqueue->timeout = FALSE;
 
     for (int i = 0; i < nr; i++)
         init_wait_entry(&wqueue->entries[i].wq_entry);
@@ -48,13 +49,36 @@ static int kobj_poll_wake(struct wait_queue_entry *wq_entry)
     return autoremove_wake_function(wq_entry);
 }
 
-void sys_object_wait_many(struct kobj_poll_desc_t *desc, int nr)
+static int object_timer_function(struct timer_t *timer, void *data)
+{
+    struct kobj_poll_wqueue_t *wqueue = (struct kobj_poll_wqueue_t *)data;
+    wqueue->timeout = TRUE;
+    thread_resume(wqueue->poll_thread);
+    return 0;
+}
+
+void sys_object_wait_many(struct kobj_poll_desc_t *desc, int nr, kduration_t *timeout)
 {
     struct kobj_poll_wqueue_t wqueue = {};
     init_poll_wqueue(&wqueue, desc, nr);
 
     int count = 0;
     int null_poll_count = 0;
+    timer_t *timer = NULL;
+
+    if (timeout != NULL)
+    {
+        if (*timeout == 0)
+        {
+            wqueue.timeout = TRUE;
+        }
+        else
+        {
+            timer = new (timer_t);
+            timer_init(timer, object_timer_function, &wqueue);
+            timer_start_now(timer, ns_to_ktime(*timeout));
+        }
+    }
 
     for (;;)
     {
@@ -87,7 +111,15 @@ void sys_object_wait_many(struct kobj_poll_desc_t *desc, int nr)
             break;
         if (null_poll_count == nr)
             break;
+        if (wqueue.timeout)
+            break;
         thread_suspend(thread_self());
+    }
+
+    if (timer)
+    {
+        timer_cancel(timer);
+        delete (timer);
     }
 
     for (int i = 0; i < nr; i++)

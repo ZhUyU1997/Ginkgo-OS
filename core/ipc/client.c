@@ -35,14 +35,14 @@ static int create_connection(thread_t *source, thread_t *target, struct ipc_vm_c
 
     // Create the server thread's stack
     vmobject_t *stack_vmo = vmo_create(SERVER_STACK_SIZE, VMO_DATA);
-    u64_t server_stack_base = vmo_map_thread(stack_vmo, target, NULL, PROT_WRITE | PROT_READ, 0);
+    u64_t server_stack_base = vmo_map_on_vmspace(stack_vmo, target->vmspace, NULL, PROT_WRITE | PROT_READ, 0);
     LOGD("MAP migrate thread statck [" $(server_stack_base) "]");
     slot_alloc_install(target->process, stack_vmo);
 
     // Create and map the shared buffer for client and server
     vmobject_t *buf_vmo = vmo_create(buf_size, VMO_DATA);
-    u64_t client_buf_base = vmo_map_thread(buf_vmo, source, NULL, PROT_WRITE | PROT_READ, 0);
-    u64_t server_buf_base = vmo_map_thread(buf_vmo, target, NULL, PROT_WRITE | PROT_READ, 0);
+    u64_t client_buf_base = vmo_map_on_vmspace(buf_vmo, source->vmspace, NULL, PROT_WRITE | PROT_READ, 0);
+    u64_t server_buf_base = vmo_map_on_vmspace(buf_vmo, target->vmspace, NULL, PROT_WRITE | PROT_READ, 0);
     LOGD("MAP migrate thread buf [" $(server_buf_base) "][" $(client_buf_base) "]");
     slot_alloc_install(source->process, buf_vmo);
     slot_alloc_install(target->process, buf_vmo);

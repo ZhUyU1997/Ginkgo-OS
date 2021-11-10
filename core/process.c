@@ -84,15 +84,10 @@ slot_t sys_slot_copy(slot_t dest, slot_t slot)
 	return -1;
 }
 
-int sys_process_create(void)
+slot_t sys_process_create(void)
 {
 	process_t *new_process = new (process_t);
-	vmspace_t *vmspace = new (vmspace_t);
-
-	int slot = slot_alloc_install(process_self(), new_process);
-	slot_alloc_install(new_process, new_process);
-	slot_alloc_install(new_process, vmspace);
-
+	slot_t slot = slot_alloc_install(process_self(), new_process);
 	return slot;
 }
 
@@ -112,6 +107,10 @@ constructor(process_t)
 	init_list_head(&this->thread_list);
 	this->slot_table.slots_size = MAX_SLOTS_SIZE;
 	this->slot_table.slots = calloc(1, MAX_SLOTS_SIZE * sizeof(kobject_t *));
+	this->vmspace = new (vmspace_t);
+
+	slot_alloc_install(this, this);
+	slot_alloc_install(this, this->vmspace);	
 }
 
 vaddr_t prepare_env(paddr_t paddr, vaddr_t vaddr)
@@ -175,13 +174,10 @@ process_t *launch_user_init(process_t *parent, const char *filename)
 	LOGD("launch [" $(filename) "]");
 
 	process_t *process = new (process_t);
-	vmspace_t *vmspace = new (vmspace_t);
+	vmspace_t *vmspace = process->vmspace;
 	thread_t *current = thread_self();
 
 	slot_alloc_install(parent, process);
-
-	slot_alloc_install(process, process);
-	slot_alloc_install(process, vmspace);
 
 	paddr_t pc = load_binary(process, vmspace, filename, 0x20000000UL);
 
@@ -217,9 +213,6 @@ extern void do_user_block_init(const char *dev);
 void do_user_init()
 {
 	root = new (process_t);
-	vmspace_t *vmspace = new (vmspace_t);
-	slot_alloc_install(root, root);
-	slot_alloc_install(root, vmspace);
 
 	do_user_block_init("virtio-block");
 
@@ -227,9 +220,7 @@ void do_user_init()
 	// launch_user_init(root, "/idle");
 	launch_user_init(root, "/vfs_server");
 	launch_user_init(root, "/wm");
-	launch_user_init(root, "/game");
 	launch_user_init(root, "/dock");
-	launch_user_init(root, "/eyes");
 
 	LOGD("exit");
 }

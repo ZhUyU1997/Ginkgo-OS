@@ -125,6 +125,9 @@ int vfs_fstat(int fd, struct vfs_stat_t *st)
     param->fd = fd;
 
     int ret = ipc_call(get_vfs_ipc(), msg);
+
+    *st = param->st;
+
     ipc_destroy_msg(msg);
     return ret;
 }

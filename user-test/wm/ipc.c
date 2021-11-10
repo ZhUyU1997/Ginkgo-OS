@@ -26,8 +26,6 @@ static wid_t wm_window_create_with_connect(int x, int y, int width, int height, 
 
     w->config.x = x;
     w->config.y = y;
-    w->config.prev_x = x;
-    w->config.prev_y = y;
     w->config.width = width;
     w->config.height = height;
     w->bg = bg;
@@ -35,7 +33,7 @@ static wid_t wm_window_create_with_connect(int x, int y, int width, int height, 
     w->event = usys_fifo_create(sizeof(struct input_event_t) * 64);
     init_list_head(&w->node);
 
-    color_t *pixel = (color_t *)usys_vmo_map(w->vmo, NULL, VM_READ | VM_WRITE, 0);
+    color_t *pixel = (color_t *)usys_vmo_map(w->vmo, NULL, PROT_READ | PROT_WRITE, 0);
     surface_wrap(w->surface, pixel, width, height);
     surface_clear(w->surface, bg, 0, 0, width, height);
 
@@ -97,8 +95,7 @@ static bool_t wm_window_show(wid_t id)
 
     wm_raise(id);
 
-    wm_merge_update_region((region_t){w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height});
-
+    wm_merge_update_region((region_t){w->config.x, w->config.y, w->surface->width, w->surface->height});
     return TRUE;
 }
 
@@ -117,16 +114,14 @@ static void wm_window_update(wid_t id)
 {
     window_t *w = win_get(id);
     region_t r1 = {w->config.x, w->config.y, w->surface->width, w->surface->height};
-    region_t r2 = {w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height};
-
-    wm_merge_update_region(region_union(r1, r2));
+    wm_merge_update_region(r1);
 }
 
 static void wm_window_raise(wid_t id)
 {
     window_t *w = win_get(id);
     wm_raise(id);
-    wm_merge_update_region((region_t){w->config.prev_x, w->config.prev_y, w->surface->width, w->surface->height});
+    wm_merge_update_region((region_t){w->config.x, w->config.y, w->surface->width, w->surface->height});
 }
 
 static void wm_window_move(wid_t id, int dx, int dy)

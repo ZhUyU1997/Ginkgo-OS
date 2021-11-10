@@ -101,6 +101,7 @@ slot_t sys_thread_create(slot_t process_slot, void *stack, void *pc, void *arg)
     process_t *process = dynamic_cast(process_t)(slot_get(process_self(), process_slot));
     thread_t *thread = thread_create(process, stack, pc, arg);
     slot_t slot = slot_alloc_install(process_self(), thread);
+    thread_resume(thread);
     return slot;
 }
 

@@ -55,6 +55,7 @@ class(process_t, kobject_t)
 {
 	struct list_head thread_list;
 	struct slot_table slot_table;
+	vmspace_t *vmspace;
 };
 
 class(thread_t, kobject_t)

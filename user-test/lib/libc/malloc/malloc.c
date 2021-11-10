@@ -911,7 +911,7 @@ void do_init_mem(void)
     size_t heap_size = 2 * 1024 * 1024;
 
     int slot = usys_vmo_create(heap_size, VMO_DATA);
-    usys_vmo_map(slot, (u64_t)&__heap_start, VM_READ | VM_WRITE, 0);
+    usys_vmo_map(slot, (u64_t)&__heap_start, PROT_READ | PROT_WRITE, 0);
     memset(&__heap_start, 0, heap_size);
     // printf doesn't work for now
     // printf("alloc HEAP: [%x ~ %x]\n", (u64_t)&__heap_start, (u64_t)&__heap_start + heap_size - 1);
