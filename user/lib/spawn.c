@@ -3,6 +3,47 @@
 #include <stdio.h>
 #include <vfs.h>
 #include <malloc.h>
+#include <elf_util.h>
+#include <string.h>
+
+static void *load_elf(slot_t process, char *code)
+{
+    struct elf_info_t *info = elf_get_info(code);
+    if (!info)
+    {
+        printf("Failed to get elf info\n");
+        return NULL;
+    }
+
+    void *entry = info->ehdr.e_entry;
+
+    for (int i = 0; i < info->ehdr.e_phnum; i++)
+    {
+        Elf64_Phdr *phdr = &info->phdr[i];
+        slot_t vmo = usys_vmo_create(phdr->p_memsz, VMO_DATA);
+        usys_vmo_write(vmo, 0, code + phdr->p_offset, phdr->p_filesz);
+        usys_vmo_map_to_process(vmo, process, phdr->p_vaddr, PROT_WRITE | PROT_READ | PROT_EXEC, 0);
+        printf("[%d] load program [%#x:%d]\n", i, phdr->p_vaddr, phdr->p_memsz);
+    }
+
+    elf_free_info(info);
+    return entry;
+}
+
+static bool_t read_elf(int fd, char *code, size_t size)
+{
+    size_t buf_size = 1024 * 15;
+    const char *buf = (const char *)malloc(buf_size);
+
+    for (size_t off = 0; off < size;)
+    {
+        u64_t read_count = vfs_read(fd, buf, buf_size);
+        memcpy(code + off, buf, read_count);
+        off += read_count;
+    }
+    free(buf);
+    return TRUE;
+}
 
 int spawn(const char *path, slot_t *new_process, slot_t *new_thread, slot_t slots[], int nr)
 {
@@ -18,34 +59,21 @@ int spawn(const char *path, slot_t *new_process, slot_t *new_thread, slot_t slot
     vfs_fstat(fd, &st);
     printf("fd:%d size:%ld\n", fd, st.st_size);
 
-    size_t buf_size = 1024 * 15;
-    const char *binary = (const char *)malloc(buf_size);
-    slot_t vmo_code = usys_vmo_create(st.st_size, VMO_DATA);
-
-    for (u64_t off = 0;;)
-    {
-        u64_t ret = vfs_read(fd, binary, buf_size);
-        usys_vmo_write(vmo_code, off, binary, ret);
-        if (ret != buf_size)
-            break;
-        off += ret;
-    }
-    usys_vmo_read(vmo_code, 0, binary, buf_size);
-
+    const char *code = (const char *)malloc(st.st_size);
+    read_elf(fd, code, st.st_size);
+    void *entry = load_elf(process, code);
+    free(code);
     vfs_close(fd);
-    free(binary);
 
     slot_t vmo_stack = usys_vmo_create(4096 * 16, VMO_DATA);
-
     u64_t env = 0;
     usys_vmo_write(vmo_stack, 4096 * 16 - 8, &env, 8);
     usys_vmo_write(vmo_stack, 4096 * 16 - 16, &env, 8);
     usys_vmo_write(vmo_stack, 4096 * 16 - 24, &env, 8);
 
-    usys_vmo_map_to_process(vmo_code, process, 0x20000000UL, PROT_WRITE | PROT_READ | PROT_EXEC, 0);
     usys_vmo_map_to_process(vmo_stack, process, 0x80000000UL - 4096 * 16, PROT_WRITE | PROT_READ, 0);
 
-    slot_t thread = usys_thread_create(process, 0x80000000UL - 24, 0x20000000UL, NULL);
+    slot_t thread = usys_thread_create(process, 0x80000000UL - 24, entry, NULL);
 
     return 0;
 }

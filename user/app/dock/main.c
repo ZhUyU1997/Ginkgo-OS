@@ -175,11 +175,14 @@ int main(int argc, char **argv)
             {
                 spawn("/bin/game", NULL, NULL, NULL, 0);
             }
+            else if (item == 2)
+            {
+                spawn("/bin/test", NULL, NULL, NULL, 0);
+            }
         }
         else if (WM_MOUSE_OUT_EVENT == e.type)
         {
             pos_y = 0;
-            printf("hit %d\n", dock_is_hit(pos_x, pos_y));
             dock(base, pos_x, pos_y);
             surface_cover(win->connect.surface, base, 0, 0);
             wm_window_update(win);
