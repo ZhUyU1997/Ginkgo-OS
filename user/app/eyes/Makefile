@@ -1,9 +1,9 @@
 X_CLEAN		= $(obj)/*.asm $(obj)/*.sym
 
-NAME		:= wm
+NAME		:= eyes
 SRC			= *.c
 
-X_PREPARE	+= $(obj)/../lib/libuser.a
+X_PREPARE	+= $(objtree)/rootfs/lib/libuser.a
 
 define CUSTOM_TARGET_CMD
 echo [OUTPUT] $@; \
@@ -11,5 +11,5 @@ $(LD) $(X_LDFLAGS) $(X_OBJS) $(patsubst %, -L%, $(X_LIBDIRS)) $(patsubst %, -l:l
 $(OC) -O binary -S $@.o $@; \
 $(OD) -S $@.o > $@.o.asm; \
 $(OD) -t $@.o | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $@.o.sym; \
-cp $@ $(obj)/../../rootfs
+cp $@ $(objtree)/rootfs/bin
 endef

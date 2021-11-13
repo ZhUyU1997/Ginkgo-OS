@@ -218,9 +218,9 @@ void do_user_init()
 
 	vfs_mount("virtio-block", "/", "cpio", MOUNT_RO);
 	// launch_user_init(root, "/idle");
-	launch_user_init(root, "/vfs_server");
-	launch_user_init(root, "/wm");
-	launch_user_init(root, "/dock");
+	launch_user_init(root, "/bin/vfs_server");
+	launch_user_init(root, "/bin/wm");
+	launch_user_init(root, "/bin/dock");
 
 	LOGD("exit");
 }

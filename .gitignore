@@ -6,3 +6,6 @@ kernel
 /.vscode
 fixdep*
 *.img
+/rootfs/usr/include
+/rootfs/bin
+/rootfs/lib

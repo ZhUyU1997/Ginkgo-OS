@@ -169,11 +169,11 @@ int main(int argc, char **argv)
 
             if (item == 0)
             {
-                spawn("/eyes", NULL, NULL, NULL, 0);
+                spawn("/bin/eyes", NULL, NULL, NULL, 0);
             }
             else if (item == 1)
             {
-                spawn("/game", NULL, NULL, NULL, 0);
+                spawn("/bin/game", NULL, NULL, NULL, 0);
             }
         }
         else if (WM_MOUSE_OUT_EVENT == e.type)

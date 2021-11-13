@@ -52,7 +52,7 @@ endif
 X_PREPARE	:= arch/include/asm-offsets.h arch/include/syscall_table.h
 X_CLEAN		:= arch/include/asm-offsets.h arch/include/syscall_table.h
 
-MODULE		+= user-test
+MODULE		+= user
 
 arch/include/asm-offsets.h: arch/asm-offsets.gen
 	@echo GEN $@
@@ -111,6 +111,11 @@ fs.img: FORCE
 
 cloc:
 	cloc . --include-ext=c,h,S --exclude-dir=scripts,rootfs --by-file
+
+cleanroot:
+	rm rootfs/usr/include/* -r
+	rm rootfs/bin/* -r
+	rm rootfs/lib/* -r
 
 FORCE: ;
 

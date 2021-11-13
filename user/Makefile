@@ -11,18 +11,19 @@ X_CFLAGS	= -std=gnu11 -O3 -g -ggdb \
 				-fno-omit-frame-pointer -fno-common -nostdlib -mno-relax \
 				-fno-pie
 
-X_INCDIRS	= $(src)/include $(src)/lib/libc/include $(src)/lib/libx/include $(src)/lib/gato/include
+X_INCDIRS	= rootfs/usr/include
 X_LDFLAGS	= -z max-page-size=4096  -N -T $(src)/user.ld -no-pie -nostdlib
 X_LIBS		= user
 X_LIBDIRS	= $(src)/lib
 
+APP			= app/dock app/game app/eyes app/test
+SERVER		= server/vfs_server server/wm
+MODULE		= lib $(APP) $(SERVER)
 
-MODULE		= lib test vfs_server wm game dock eyes
+$(APP) $(SERVER): lib
 
-test vfs_server wm game dock eyes: lib
+X_PREPARE	:= $(src)/lib/include/syscall_table.h
 
-X_PREPARE	:= $(src)/include/syscall_table.h
-
-$(src)/include/syscall_table.h: $(src)/../arch/include/syscall_table.h
+$(src)/lib/include/syscall_table.h: $(src)/../arch/include/syscall_table.h
 	@echo CP $@
 	@cp $< $@
