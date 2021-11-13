@@ -110,35 +110,18 @@ constructor(process_t)
 	this->vmspace = new (vmspace_t);
 
 	slot_alloc_install(this, this);
-	slot_alloc_install(this, this->vmspace);	
+	slot_alloc_install(this, this->vmspace);
 }
 
 vaddr_t prepare_env(paddr_t paddr, vaddr_t vaddr)
 {
-	struct info_t
-	{
-		u64_t argc;
-		u64_t argv;
-		u64_t envp;
-		char *_argv[2];
-		char *_envp[1];
-		char s[2][20];
-	};
+	const char *env = "{}"; // json
+	int len = strlen(env) + 1;
 
-	vaddr -= sizeof(struct info_t);
-	paddr -= sizeof(struct info_t);
+	vaddr -= len;
+	paddr -= len;
 
-	struct info_t info = {
-		.s = {"/test", "test args"},
-		.envp = {NULL},
-	};
-
-	info.argc = 2;
-	info.argv = offsetof(struct info_t, _argv) + vaddr;
-	info.envp = offsetof(struct info_t, _envp) + vaddr;
-	info._argv[0] = offsetof(struct info_t, s[0]) + vaddr;
-	info._argv[1] = offsetof(struct info_t, s[1]) + vaddr;
-	memcpy((void *)(paddr), (void *)(&info), sizeof(struct info_t));
+	memcpy((void *)(paddr), (void *)(env), len);
 	LOGD("user sp:", $(vaddr));
 	return vaddr;
 }

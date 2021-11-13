@@ -5,6 +5,8 @@
 #include <malloc.h>
 #include <elf_util.h>
 #include <string.h>
+#include <cJSON.h>
+#include <log.h>
 
 static void *load_elf(slot_t process, char *code)
 {
@@ -45,7 +47,35 @@ static bool_t read_elf(int fd, char *code, size_t size)
     return TRUE;
 }
 
-int spawn(const char *path, slot_t *new_process, slot_t *new_thread, slot_t slots[], int nr)
+static char *prepare_env(slot_t stack,
+                         char *const argv[restrict],
+                         char *const envp[restrict])
+{
+    cJSON *root = cJSON_CreateObject();
+
+    int count = 0;
+
+    for (count = 0; argv && argv[count]; count++)
+        ;
+
+    cJSON *arg = cJSON_CreateStringArray(argv, count);
+    cJSON_AddItemToObject(root, "arg", arg);
+
+    for (count = 0; envp && envp[count]; count++)
+        ;
+    cJSON *env = cJSON_CreateStringArray(envp, count);
+    cJSON_AddItemToObject(root, "env", env);
+
+    char *string = strdup(cJSON_PrintUnformatted(root));
+
+    cJSON_Delete(root);
+    return string;
+}
+
+int spawn(slot_t *new_process, const char *restrict path,
+          slot_t slots[], int nr,
+          char *const argv[restrict],
+          char *const envp[restrict])
 {
     slot_t process = usys_process_create();
 
@@ -66,14 +96,18 @@ int spawn(const char *path, slot_t *new_process, slot_t *new_thread, slot_t slot
     vfs_close(fd);
 
     slot_t vmo_stack = usys_vmo_create(4096 * 16, VMO_DATA);
-    u64_t env = 0;
-    usys_vmo_write(vmo_stack, 4096 * 16 - 8, &env, 8);
-    usys_vmo_write(vmo_stack, 4096 * 16 - 16, &env, 8);
-    usys_vmo_write(vmo_stack, 4096 * 16 - 24, &env, 8);
+    char *env = prepare_env(vmo_stack, argv, envp);
+
+    LOGD("env: " $(env));
+
+    size_t len = strlen(env) + 1;
+
+    usys_vmo_write(vmo_stack, 4096 * 16 - len, env, len);
+    free(env);
 
     usys_vmo_map_to_process(vmo_stack, process, 0x80000000UL - 4096 * 16, PROT_WRITE | PROT_READ, 0);
 
-    slot_t thread = usys_thread_create(process, 0x80000000UL - 24, entry, NULL);
+    slot_t thread = usys_thread_create(process, 0x80000000UL - len, entry, NULL);
 
     return 0;
 }

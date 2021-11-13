@@ -75,13 +75,16 @@ void test_wm()
     // wm_window_move(id, 100, 100);
 }
 
-int main(int argc, char **argv)
+int main(int argc, char **argv, char **envp)
 {
     printf("argc %d\n", argc);
     printf("argv %p\n", argv);
 
     for (int i = 0; i < argc; i++)
         printf("argv[%d] %s\n", i, argv[i]);
+
+    for (int i = 0; envp && envp[i]; i++)
+        printf("envp[%d] %s\n", i, envp[i]);
 
     printf("main\n");
 

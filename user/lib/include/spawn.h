@@ -2,4 +2,7 @@
 
 #include <types.h>
 
-int spawn(const char *path, slot_t *new_process, slot_t *new_thread, slot_t slots[], int nr);
+int spawn(slot_t *new_process, const char *restrict path,
+          slot_t slots[], int nr,
+          char *const argv[restrict],
+          char *const envp[restrict]);

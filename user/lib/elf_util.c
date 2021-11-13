@@ -49,20 +49,6 @@ static bool_t parse_elf_header(const char *code, Elf64_Ehdr *header)
 
     *header = *(Elf64_Ehdr *)code;
 
-    printf("e_type:%hu\t\tObject file type\n", header->e_type);                          /* Object file type */
-    printf("e_machine:%hu\t\tArchitecture\n", header->e_machine);                        /* Architecture */
-    printf("e_version:%u\t\tObject file version\n", header->e_version);                  /* Object file version */
-    printf("e_entry:%lx\t\tEntry point virtual address\n", header->e_entry);             /* Entry point virtual address */
-    printf("e_phoff:%lx\t\tProgram header table file offset\n", header->e_phoff);        /* Program header table file offset */
-    printf("e_shoff:%lx\t\tSection header table file offset\n", header->e_shoff);        /* Section header table file offset */
-    printf("e_flags:%u\t\tProcessor-specific flags\n", header->e_flags);                 /* Processor-specific flags */
-    printf("e_ehsize:%hu\t\tELF header size in bytes\n", header->e_ehsize);              /* ELF header size in bytes */
-    printf("e_phentsize:%hu\t\tProgram header table entry size\n", header->e_phentsize); /* Program header table entry size */
-    printf("e_phnum:%hu\t\tProgram header table entry count\n", header->e_phnum);        /* Program header table entry count */
-    printf("e_shentsize:%hu\t\tSection header table entry size\n", header->e_shentsize); /* Section header table entry size */
-    printf("e_shnum:%hu\t\tSection header table entry count\n", header->e_shnum);        /* Section header table entry count */
-    printf("e_shstrndx:%hu\t\tSection header string table index\n", header->e_shstrndx); /* Section header string table index */
-
     if (header->e_machine != EM_RISCV)
     {
         printf("e_machine is not RISC-V\n");
@@ -78,6 +64,20 @@ bool_t elf_parse_file(const char *code)
 
     if (!parse_elf_header(code, &ehdr))
         return FALSE;
+
+    printf("e_type:%hu\t\tObject file type\n", ehdr.e_type);                          /* Object file type */
+    printf("e_machine:%hu\t\tArchitecture\n", ehdr.e_machine);                        /* Architecture */
+    printf("e_version:%u\t\tObject file version\n", ehdr.e_version);                  /* Object file version */
+    printf("e_entry:%lx\t\tEntry point virtual address\n", ehdr.e_entry);             /* Entry point virtual address */
+    printf("e_phoff:%lx\t\tProgram header table file offset\n", ehdr.e_phoff);        /* Program header table file offset */
+    printf("e_shoff:%lx\t\tSection header table file offset\n", ehdr.e_shoff);        /* Section header table file offset */
+    printf("e_flags:%u\t\tProcessor-specific flags\n", ehdr.e_flags);                 /* Processor-specific flags */
+    printf("e_ehsize:%hu\t\tELF header size in bytes\n", ehdr.e_ehsize);              /* ELF header size in bytes */
+    printf("e_phentsize:%hu\t\tProgram header table entry size\n", ehdr.e_phentsize); /* Program header table entry size */
+    printf("e_phnum:%hu\t\tProgram header table entry count\n", ehdr.e_phnum);        /* Program header table entry count */
+    printf("e_shentsize:%hu\t\tSection header table entry size\n", ehdr.e_shentsize); /* Section header table entry size */
+    printf("e_shnum:%hu\t\tSection header table entry count\n", ehdr.e_shnum);        /* Section header table entry count */
+    printf("e_shstrndx:%hu\t\tSection header string table index\n", ehdr.e_shstrndx); /* Section header string table index */
 
     /* Parse program headers and section headers */
     for (int i = 0; i < ehdr.e_phnum; ++i)
