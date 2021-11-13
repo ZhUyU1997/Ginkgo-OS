@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 typedef unsigned int uint;
 typedef unsigned short ushort;
 typedef unsigned char uchar;
@@ -22,11 +24,6 @@ typedef sint8 s8_t;
 typedef sint16 s16_t;
 typedef sint32 s32_t;
 typedef sint64 s64_t;
-
-typedef uint8 uint8_t;
-typedef uint16 uint16_t;
-typedef uint32 uint32_t;
-typedef uint64 uint64_t;
 
 typedef uint64 pde_t;
 typedef sint64 loff_t;
