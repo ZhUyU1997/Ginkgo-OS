@@ -212,6 +212,7 @@ double	pow(double, double);
 float	powf(float, float);
 double	rint(double);
 float	rintf(float);
+long	lrint(double x);
 double	round(double);
 float	roundf(float);
 double	scalbn(double, int);

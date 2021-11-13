@@ -64,7 +64,9 @@ time_t time(time_t * t);
 time_t mktime(struct tm * tm);
 double difftime (time_t, time_t);
 struct tm * gmtime(const time_t * t);
+struct tm * gmtime_r(const time_t * t, struct tm * res);
 struct tm * localtime(const time_t * t);
+struct tm * localtime_r(const time_t * t, struct tm * res);
 char * asctime(const struct tm * tm);
 char * ctime(const time_t * t);
 size_t strftime(char * s, size_t max, const char * fmt, const struct tm * t);
@@ -75,6 +77,7 @@ long long __tm_to_secs(const struct tm * tm);
 
 /* Get current value of clock CLOCK_ID and store it in TP.  */
 int clock_gettime (clockid_t __clock_id, struct timespec *__tp);
+int nanosleep(const struct timespec *req, struct timespec *rem);
 
 #ifdef __cplusplus
 }

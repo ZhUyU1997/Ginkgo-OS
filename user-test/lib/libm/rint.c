@@ -3,7 +3,7 @@
 #define EPS DBL_EPSILON
 static const double_t toint = 1/EPS;
 
-static double __rint(double x)
+double rint(double x)
 {
 	union {double f; uint64_t i;} u = {x};
 	int e = u.i>>52 & 0x7ff;
@@ -20,5 +20,3 @@ static double __rint(double x)
 		return s ? -0.0 : 0;
 	return y;
 }
-
-extern __typeof(__rint) rint __attribute__((weak, alias("__rint")));

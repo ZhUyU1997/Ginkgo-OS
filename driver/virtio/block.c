@@ -15,6 +15,8 @@
 #include <core/waitqueue.h>
 #include <task.h>
 
+#define LOGI(...)
+
 class(virtio_block_t, block_t)
 {
     struct virtio_mmio_desc_t *desc;
