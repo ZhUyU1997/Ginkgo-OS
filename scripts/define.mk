@@ -71,7 +71,8 @@ AR			:=	$(CROSS_COMPILE)ar
 OC			:=	$(CROSS_COMPILE)objcopy
 OD			:=	$(CROSS_COMPILE)objdump
 NM			:=	$(CROSS_COMPILE)nm
+STRIP		:=	$(CROSS_COMPILE)strip
 
 HOSTCC		:=	gcc
 
-export AS AR CC LD CPP CXX OC OD NM HOSTCC
+export AS AR CC LD CPP CXX OC OD NM STRIP HOSTCC
