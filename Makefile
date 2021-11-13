@@ -110,7 +110,7 @@ fs.img: FORCE
 	@cd rootfs && $(FIND) . -not -name . | $(CPIO) > ../fs.img
 
 cloc:
-	cloc . --include-ext=c,h,S --exclude-dir=scripts,rootfs --by-file
+	cloc . --include-ext=c,h,S --exclude-dir=scripts,rootfs,mimalloc --by-file
 
 cleanroot:
 	rm rootfs/usr/include/* -r
