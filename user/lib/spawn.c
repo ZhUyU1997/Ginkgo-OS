@@ -95,17 +95,18 @@ int spawn(slot_t *new_process, const char *restrict path,
     free(code);
     vfs_close(fd);
 
-    slot_t vmo_stack = usys_vmo_create(4096 * 16, VMO_DATA);
+    size_t stack_size = 4096 * 16;
+    slot_t vmo_stack = usys_vmo_create(stack_size, VMO_DATA);
     char *env = prepare_env(vmo_stack, argv, envp);
 
     LOGD("env: " $(env));
 
     size_t len = strlen(env) + 1;
 
-    usys_vmo_write(vmo_stack, 4096 * 16 - len, env, len);
+    usys_vmo_write(vmo_stack, stack_size - len, env, len);
     free(env);
 
-    usys_vmo_map_to_process(vmo_stack, process, 0x80000000UL - 4096 * 16, PROT_WRITE | PROT_READ, 0);
+    usys_vmo_map_to_process(vmo_stack, process, 0x80000000UL - stack_size, PROT_WRITE | PROT_READ, 0);
 
     slot_t thread = usys_thread_create(process, 0x80000000UL - len, entry, NULL);
 

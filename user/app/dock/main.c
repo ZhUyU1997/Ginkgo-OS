@@ -179,6 +179,10 @@ int main(int argc, char **argv)
             {
                 spawn(NULL, "/bin/test", NULL, 0, (char *[]){"/bin/eyes", "from_dock", NULL}, (char *[]){"abc", "123", NULL});
             }
+            else if (item == 3)
+            {
+                spawn(NULL, "/bin/qjs", NULL, 0, (char *[]){"/bin/qjs", "-e", "console.log('Hello Ginkgo OS!');console.log('Hello QuickJS!')", NULL}, NULL);
+            }
         }
         else if (WM_MOUSE_OUT_EVENT == e.type)
         {
