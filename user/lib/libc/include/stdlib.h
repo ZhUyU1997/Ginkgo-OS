@@ -48,8 +48,12 @@ void * bsearch(const void * key, const void * base, size_t nmemb, size_t size,
 		int (*compar)(const void *, const void *));
 void qsort(void * aa, size_t n, size_t es, int (*cmp)(const void *, const void *));
 
-void abort(void);
-void exit(int code);
+#include <exit.h>
+
+static char *realpath(const char *restrict filename, char *restrict resolved)
+{
+	return NULL;
+}
 
 #ifdef __cplusplus
 }

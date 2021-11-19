@@ -34,8 +34,14 @@ struct tm {
 	int tm_yday;
 	int tm_isdst;
 
-	long __tm_gmtoff;
-	const char * __tm_zone;
+	union
+	{
+		long __tm_gmtoff, tm_gmtoff;
+	};
+	union
+	{
+		const char *__tm_zone, tm_zone;
+	};
 };
 
 struct timeval {
