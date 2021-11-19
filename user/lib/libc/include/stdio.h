@@ -136,6 +136,8 @@ FILE * __stdio_get_stdin(void);
 FILE * __stdio_get_stdout(void);
 FILE * __stdio_get_stderr(void);
 
+void perror(const char *);
+
 #ifdef __cplusplus
 }
 #endif
