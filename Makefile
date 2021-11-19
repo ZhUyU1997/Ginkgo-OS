@@ -65,9 +65,9 @@ arch/include/syscall_table.h: arch/syscall_gen.py
 	@arch/syscall_gen.py > $@
 
 define CUSTOM_TARGET_CMD
-echo [KERNEL] $@; \
-$(LD) $(X_LDFLAGS) -o $@ $(X_OBJS); \
-$(OD) -S kernel > kernel.asm; \
+echo [KERNEL] $@
+$(LD) $(X_LDFLAGS) -o $@ $(X_OBJS)
+$(OD) -S kernel > kernel.asm
 $(OD) -t kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > kernel.sym
 endef
 

@@ -16,11 +16,9 @@ X_LDFLAGS	= -z max-page-size=4096  -N -T $(src)/user.ld -no-pie -nostdlib
 X_LIBS		= user
 X_LIBDIRS	= $(src)/lib
 
-APP			= app/dock app/game app/eyes app/test
-SERVER		= server/vfs_server server/wm
-MODULE		= lib $(APP) $(SERVER)
+MODULE		= lib app server
 
-$(APP) $(SERVER): lib
+app server: lib
 
 X_PREPARE	:= $(src)/lib/include/syscall_table.h
 
