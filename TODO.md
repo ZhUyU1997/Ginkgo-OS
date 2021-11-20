@@ -54,3 +54,5 @@
 * [ ] support shared library
 * [ ] support ELF
 * [ ] IPC buffer map
+* [ ] vfs:vmo优化速度
+* [ ] vfs:fd支持IO复用
