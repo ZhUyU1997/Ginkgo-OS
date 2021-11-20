@@ -14,6 +14,7 @@ syscall_table = [
     "vmo_read",
     "vmo_map",
     "vmo_map_to_process",
+    "vmo_destory",
     "register_server",
     "register_named_server",
     "register_client",

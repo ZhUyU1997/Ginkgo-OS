@@ -18,10 +18,13 @@ typedef u64_t vmr_prop_t;
 struct vmregion
 {
 	struct list_head node; // user_vmr_list
+	struct list_head vmo_node; // for vmobject_t->vmr_list
+
 	vaddr_t start;
 	size_t size;
 	vmr_prop_t perm;
 	vmobject_t *vmo;
+	vmspace_t *vmspace;
 };
 
 class(vmspace_t, kobject_t)
@@ -40,4 +43,5 @@ class(vmspace_t, kobject_t)
 bool_t vmspace_map_range_user(vmspace_t *vmspace, vaddr_t va, size_t len, u64_t prot, u64_t flags, vmobject_t *vmo);
 // bool_t vmspace_map_range_kernel(vmspace_t *vmspace, vaddr_t va, size_t len, u64_t prot, u64_t flags, vmobject_t *vmo); // not used for now
 bool_t vmspace_unmap_range(vmspace_t *vmspace, vaddr_t va, size_t len);
+bool_t vmspace_unmap_vmregion(struct vmregion *vmr);
 vaddr_t vmspace_find_unmaped(vmspace_t *vmspace, size_t len);

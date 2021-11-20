@@ -36,14 +36,16 @@ int vmspace_destroy(vmspace_t *vmspace)
 
 static struct vmregion *vmregion_alloc(void)
 {
-	struct vmregion *vmr;
-
-	vmr = malloc(sizeof(*vmr));
+	struct vmregion *vmr = calloc(1, sizeof(struct vmregion));
+	init_list_head(&vmr->vmo_node);
+	init_list_head(&vmr->node);
 	return vmr;
 }
 
 static void vmregion_free(struct vmregion *vmr)
 {
+	list_del_init(&vmr->vmo_node);
+	list_del_init(&vmr->node);
 	free((void *)vmr);
 }
 
@@ -166,6 +168,7 @@ bool_t arch_vmspace_map_range(vmspace_t *vmspace, vaddr_t va, size_t len, u64_t 
 	vmr->size = len;
 	vmr->perm = flags;
 	vmr->vmo = vmo;
+	vmr->vmspace = vmspace;
 
 	ret = add_vmr_to_vmspace(vmspace, vmr);
 
@@ -175,6 +178,9 @@ bool_t arch_vmspace_map_range(vmspace_t *vmspace, vaddr_t va, size_t len, u64_t 
 	/* on-demand mapping for anonymous mapping */
 	if (vmo->type == VMO_DATA)
 		fill_page_table(vmspace, vmr);
+
+	list_add_tail(&vmr->vmo_node, &vmo->vmr_list);
+
 	return TRUE;
 out_free_vmr:
 	vmregion_free(vmr);
@@ -239,10 +245,23 @@ bool_t vmspace_unmap_range(vmspace_t *vmspace, vaddr_t va, size_t len)
 	{
 		PANIC("we only support unmap a whole vmregion now.\n");
 	}
-	del_vmr_from_vmspace(vmspace, vmr);
 
 	unmap_range_in_pgtbl(vmspace->pgtbl, va, len);
+	del_vmr_from_vmspace(vmspace, vmr);
 
+	return 0;
+}
+
+bool_t vmspace_unmap_vmregion(struct vmregion *vmr)
+{
+	assert(vmr && vmr->vmspace);
+
+	vmspace_t *vmspace = vmr->vmspace;
+	vaddr_t start = vmr->start;
+	size_t size = vmr->size;
+	LOGI("unmap: [" $(start) " ~ " $(start + size - 1) "]");
+	unmap_range_in_pgtbl(vmspace->pgtbl, start, size);
+	del_vmr_from_vmspace(vmspace, vmr);
 	return 0;
 }
 

@@ -8,6 +8,29 @@
 
 class_impl(vmobject_t, kobject_t){};
 
+constructor(vmobject_t)
+{
+    init_list_head(&this->vmr_list);
+}
+
+destructor(vmobject_t)
+{
+    if (!list_empty(&this->vmr_list))
+    {
+        PANIC("Mapped, cannot be deleted");
+    }
+    // not mapped
+    if (this->type == VMO_DATA)
+    {
+        free_page(this->start);
+        LOGW("free_page");
+    }
+    else
+    {
+        PANIC("TODO");
+    }
+}
+
 void vmo_init(vmobject_t *vmo, vmo_type_t type, size_t len, paddr_t paddr)
 {
     size_t page_number = PGROUNDUP(len) >> PAGE_SHIFT;
@@ -63,6 +86,28 @@ out_free_obj:
     delete (vmo);
 out_fail:
     return -1;
+}
+
+void sys_vmo_destory(slot_t slot)
+{
+    vmobject_t *vmo = dynamic_cast(vmobject_t)(slot_get(process_self(), slot));
+
+    if (vmo == NULL)
+        return;
+
+    struct vmregion *region = NULL;
+    struct vmregion *next = NULL;
+
+    list_for_each_entry_safe(region, next, &vmo->vmr_list, vmo_node)
+    {
+        if (region->vmspace == process_self()->vmspace)
+        {
+            // TODO: change reference count
+            LOGW("TODO:");
+        }
+    }
+
+    slot_uninstall(process_self(), slot);
 }
 
 #define WRITE_VMO 0
@@ -168,7 +213,7 @@ void *sys_vmo_map_to_process(slot_t vmo_slot, slot_t process_slot, u64_t addr, u
 {
     vmobject_t *vmo = dynamic_cast(vmobject_t)(slot_get(process_self(), vmo_slot));
     process_t *process = dynamic_cast(process_t)(slot_get(process_self(), process_slot));
-    LOGI($(vmo) " "$(process) " " $(process_slot));
+    LOGI($(vmo) " " $(process) " " $(process_slot));
     if (!vmo)
         return -1;
 

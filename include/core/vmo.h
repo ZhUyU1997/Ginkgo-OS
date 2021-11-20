@@ -4,6 +4,7 @@
 #include <radix.h>
 #include <core/class.h>
 #include <core/kobject.h>
+#include <list.h>
 
 typedef enum
 {
@@ -18,6 +19,7 @@ typedef enum
 class(vmobject_t, kobject_t)
 {
 	struct radix *radix; /* record physical pages */
+	struct list_head vmr_list;
 	paddr_t start;
 	size_t size;
 	vmo_type_t type;

@@ -14,10 +14,10 @@ typedef enum
     VMO_DEVICE = 5,     /* memory mapped device registers */
 } vmo_type_t;
 
-#define PROT_READ	0x1		/* Page can be read.  */
-#define PROT_WRITE	0x2		/* Page can be written.  */
-#define PROT_EXEC	0x4		/* Page can be executed.  */
-#define PROT_NONE	0x0		/* Page can not be accessed.  */
+#define PROT_READ 0x1  /* Page can be read.  */
+#define PROT_WRITE 0x2 /* Page can be written.  */
+#define PROT_EXEC 0x4  /* Page can be executed.  */
+#define PROT_NONE 0x0  /* Page can not be accessed.  */
 
 typedef s32_t status_t; // for syscall
 
@@ -34,6 +34,8 @@ void sys_thread_exit();
 slot_t usys_vmo_create(u64_t size, u64_t type);
 int usys_vmo_write(slot_t slot, u64_t offset, u64_t user_ptr, u64_t len);
 int usys_vmo_read(slot_t slot, u64_t offset, u64_t user_ptr, u64_t len);
+void usys_vmo_destory(slot_t slot);
+
 void *usys_vmo_map(slot_t slot, u64_t addr, u64_t prot, u64_t flags);
 void *usys_vmo_map_to_process(slot_t vmo_slot, slot_t process_slot, u64_t addr, u64_t prot, u64_t flags);
 u64_t usys_register_server(u64_t callback, u64_t max_client);
