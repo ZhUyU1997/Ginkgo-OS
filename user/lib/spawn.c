@@ -34,16 +34,8 @@ static void *load_elf(slot_t process, char *code)
 
 static bool_t read_elf(int fd, char *code, size_t size)
 {
-    size_t buf_size = 1024 * 15;
-    const char *buf = (const char *)malloc(buf_size);
-
-    for (size_t off = 0; off < size;)
-    {
-        u64_t read_count = vfs_read(fd, buf, buf_size);
-        memcpy(code + off, buf, read_count);
-        off += read_count;
-    }
-    free(buf);
+    ssize_t read_count = vfs_read(fd, code, size);
+    LOGD("read_count:"$(read_count));
     return TRUE;
 }
 
@@ -85,6 +77,13 @@ int spawn(slot_t *new_process, const char *restrict path,
     }
 
     int fd = vfs_open(path, O_RDONLY, 0);
+
+    if(fd < 0)
+    {
+        LOGE("Failed to open "$(path));
+        return -1;
+    }
+
     struct vfs_stat_t st;
     vfs_fstat(fd, &st);
     printf("fd:%d size:%ld\n", fd, st.st_size);

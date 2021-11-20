@@ -5,14 +5,7 @@
 #include <stdio.h>
 #include <ipc.h>
 
-u64_t fs_dispatch(struct fs_request *fr);
-
-static void ipc_handler(ipc_msg_t *ipc_msg)
-{
-    struct fs_request *fr = ipc_get_msg_data(ipc_msg);
-    s64_t ret = fs_dispatch(fr);
-    ipc_return(ret);
-}
+void fs_dispatch(ipc_msg_t *ipc_msg);
 
 u64_t block_read(struct block_t *blk, u8_t *buf, u64_t offset, u64_t count)
 {
@@ -39,7 +32,7 @@ int main(int argc, char **argv)
     block_dev.blkcnt = usys_block_count();
 
     vfs_mount(&block_dev, &filesystem_cpio, "/", MOUNT_RO);
-    ipc_register_named_server("vfs", ipc_handler);
+    ipc_register_named_server("vfs", fs_dispatch);
 
     while (1)
         usys_yield();

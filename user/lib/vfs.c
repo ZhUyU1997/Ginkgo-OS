@@ -2,6 +2,7 @@
 #include <ipc.h>
 #include <string.h>
 #include <stdio.h>
+#include <syscall.h>
 
 static ipc_struct_t *vfs_client_ipc = &(ipc_struct_t){};
 
@@ -41,6 +42,22 @@ int vfs_close(int fd)
 ssize_t vfs_read(int fd, void *buf, size_t len)
 {
     ipc_msg_t *msg = ipc_create_msg(get_vfs_ipc(), GET_FS_REQUEST_SIZE(VFS_READ) + len, 0);
+    slot_t vbuf = -1;
+
+    if (msg == NULL)
+    {
+        msg = ipc_create_msg(get_vfs_ipc(), GET_FS_REQUEST_SIZE(VFS_READ), 1);
+
+        if (msg == NULL)
+            return 0;
+
+        vbuf = usys_vmo_create(len, VMO_DATA);
+        if (vbuf < 0)
+            return 0;
+
+        ipc_set_msg_slot(msg, 0, vbuf);
+    }
+
     struct fs_request *fr = (struct fs_request *)ipc_get_msg_data(msg);
     fr->req = VFS_READ;
     GET_FS_REQUEST(param, VFS_READ, fr);
@@ -48,8 +65,17 @@ ssize_t vfs_read(int fd, void *buf, size_t len)
     param->fd = fd;
     param->len = len;
 
-    u64_t ret = ipc_call(get_vfs_ipc(), msg);
-    memcpy(buf, param->buf, len); //TODO: check ret
+    ssize_t ret = ipc_call(get_vfs_ipc(), msg);
+
+    if (vbuf < 0)
+    {
+        memcpy(buf, param->buf, len); // TODO: check ret
+    }
+    else
+    {
+        usys_vmo_read(vbuf, 0, buf, len);
+        usys_vmo_destory(vbuf);
+    }
 
     ipc_destroy_msg(msg);
     return ret;
@@ -58,13 +84,38 @@ ssize_t vfs_read(int fd, void *buf, size_t len)
 ssize_t vfs_write(int fd, void *buf, u64_t len)
 {
     ipc_msg_t *msg = ipc_create_msg(get_vfs_ipc(), GET_FS_REQUEST_SIZE(VFS_WRITE) + len, 0);
+    slot_t vbuf = -1;
+
+    if (msg == NULL)
+    {
+        msg = ipc_create_msg(get_vfs_ipc(), GET_FS_REQUEST_SIZE(VFS_WRITE), 0);
+
+        if (msg == NULL)
+            return 0;
+
+        vbuf = usys_vmo_create(len, VMO_DATA);
+        if (vbuf < 0)
+            return 0;
+
+        ipc_set_msg_slot(msg, 0, vbuf);
+    }
+
     struct fs_request *fr = (struct fs_request *)ipc_get_msg_data(msg);
     fr->req = VFS_WRITE;
     GET_FS_REQUEST(param, VFS_WRITE, fr);
 
     param->fd = fd;
     param->len = len;
-    memcpy(param->buf, buf, len);
+
+    if (vbuf < 0)
+    {
+        memcpy(param->buf, buf, len);
+    }
+    else
+    {
+        usys_vmo_write(vbuf, 0, buf, len);
+        usys_vmo_destory(vbuf);
+    }
 
     ssize_t ret = ipc_call(get_vfs_ipc(), msg);
     ipc_destroy_msg(msg);
