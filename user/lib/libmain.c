@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <malloc.h>
 #include <cJSON.h>
+#include <environ.h>
 
 extern int main(int argc, char *argv[], char *envp[]);
 extern void do_init_mem();
@@ -42,6 +43,20 @@ static char **creat_string_array(cJSON *array)
 	return v;
 }
 
+static void put_env(cJSON *array)
+{
+	if (!array || !cJSON_IsArray(array))
+		return;
+
+	const cJSON *item;
+	cJSON_ArrayForEach(item, array)
+	{
+		char *s = cJSON_GetStringValue(item);
+		putenv(s);
+	}
+}
+
+
 void _start_c(char *env)
 {
 	clear_bss();
@@ -55,6 +70,9 @@ void _start_c(char *env)
 	int argc = (arg_json && cJSON_IsArray(arg_json)) ? cJSON_GetArraySize(arg_json) : 0;
 	char **argv = creat_string_array(arg_json);
 	char **envp = creat_string_array(env_json);
+
+	__init_env();
+	put_env(env_json);
 
 	int ret = main(argc, argv, envp);
 
