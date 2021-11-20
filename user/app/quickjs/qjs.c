@@ -518,7 +518,6 @@ int main(int argc, char **argv)
         if (expr) {
             if (eval_buf(ctx, expr, strlen(expr), "<cmdline>", 0))
                 goto fail;
-#if !defined(__GINKGO__)
         } else
         if (optind >= argc) {
             /* interactive mode */
@@ -529,10 +528,9 @@ int main(int argc, char **argv)
             if (eval_file(ctx, filename, module))
                 goto fail;
         }
+#if !defined(__GINKGO__)
         if (interactive) {
             js_std_eval_binary(ctx, qjsc_repl, qjsc_repl_size, 0);
-        }
-#else
         }
 #endif
         js_std_loop(ctx);
