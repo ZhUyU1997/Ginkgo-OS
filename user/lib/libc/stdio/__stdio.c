@@ -26,8 +26,7 @@ static ssize_t __tty_stdout_write(FILE * f, const unsigned char * buf, size_t si
 
 static ssize_t __tty_stderr_write(FILE * f, const unsigned char * buf, size_t size)
 {
-	// return console_stderr_write(buf, size);
-	return 0;
+	return usys_console_puts(buf, size);
 }
 
 static ssize_t __tty_null_read(FILE * f, unsigned char * buf, size_t size)
