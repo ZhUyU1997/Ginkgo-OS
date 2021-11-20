@@ -134,6 +134,17 @@ static void object_exit(void *obj)
 void delete_class_object(void *obj)
 {
 	assert(obj);
+
+	for (;;)
+	{
+		struct class_head_info *info = get_head_info_from_obj(obj);
+		if (info->type == info->child)
+		{
+			break;
+		}
+		obj = (char *)obj + __class_table_start[info->type].size + sizeof(struct class_head_info);
+	}
+
 	object_exit(obj);
 
 	type_index type = get_class_type(obj);
@@ -172,10 +183,12 @@ void *class_cast(type_index type, void *obj)
 		}
 		else if (info->type == class_type(object_t))
 		{
-			return NULL;
+			break;
 		}
 		obj = (char *)info - __class_table_start[__class_table_start[info->type].parent_type].size;
 	}
+
+	return NULL;
 }
 
 static unsigned int set_class_table_info(struct class_table_info *info)
