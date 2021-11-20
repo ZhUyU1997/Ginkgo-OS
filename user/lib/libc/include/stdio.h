@@ -72,6 +72,11 @@ struct __FILE {
 FILE * fopen(const char * path, const char * mode);
 FILE * freopen(const char * path, const char * mode, FILE * f);
 int fclose(FILE * f);
+int fileno(FILE *);
+
+FILE *popen(const char *command, const char *mode);
+int pclose(FILE *f);
+FILE *fdopen(int fd, const char *mode);
 
 int remove(const char * path);
 int rename(const char * old, const char * new);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <types.h>
 #include <time.h>
 
 #define S_IFDIR (1 << 16)
@@ -19,7 +20,6 @@
 #define S_ISFIFO(m) ((m)&S_IFIFO)
 #define S_ISSOCK(m) ((m)&S_IFSOCK)
 
-
 #define S_IXOTH (1 << 0)
 #define S_IWOTH (1 << 1)
 #define S_IROTH (1 << 2)
@@ -35,21 +35,23 @@
 #define S_IRUSR (1 << 8)
 #define S_IRWXU (S_IRUSR | S_IWUSR | S_IXUSR)
 
-#define	S_ISUID 04000	/* Set user ID on execution.  */
-#define	S_ISGID	02000	/* Set group ID on execution.  */
+#define S_ISUID 04000 /* Set user ID on execution.  */
+#define S_ISGID 02000 /* Set group ID on execution.  */
 
-struct stat {
+struct stat
+{
 	u64_t st_ino;
 	s64_t st_size;
 	u32_t st_mode;
-    u64_t st_nlink;
+	u64_t st_nlink;
 	u64_t st_dev;
 	u32_t st_uid;
 	u32_t st_gid;
-    u64_t st_rdev;
+	u64_t st_rdev;
 	struct timespec st_atim;
 	struct timespec st_mtim;
 	struct timespec st_ctim;
 };
 
 int stat(const char *, struct stat *);
+int mkdir(const char *__path, mode_t __mode);

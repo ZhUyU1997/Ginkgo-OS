@@ -5,13 +5,11 @@
 extern "C" {
 #endif
 
-struct environ_t {
-	char * content;
-	struct environ_t * prev;
-	struct environ_t * next;
-};
-extern struct environ_t __xenviron;
 
+#define environ __get_environ()
+
+extern char **__get_environ(void);
+void __init_env();
 char * getenv(const char * name);
 int putenv(const char * str);
 int setenv(const char * name, const char * val, int overwrite);

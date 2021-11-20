@@ -41,3 +41,12 @@
 #define SIGIO SIGPOLL  /* I/O now possible (4.2 BSD).  */
 #define SIGIOT SIGABRT /* IOT instruction, abort() on a PDP-11.  */
 #define SIGCLD SIGCHLD /* Old System V name */
+
+
+#define SIG_DFL	((sighandler_t)0)	/* default signal handling */
+#define SIG_IGN	((sighandler_t)1)	/* ignore signal */
+#define SIG_ERR	((sighandler_t)-1)	/* error return from signal */
+
+/* Type of a signal handler.  */
+typedef void (*sighandler_t)(int);
+extern sighandler_t signal(int __sig, sighandler_t __handler);

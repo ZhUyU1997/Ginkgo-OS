@@ -27,13 +27,14 @@ typedef sint64 s64_t;
 
 typedef uint64 pde_t;
 typedef sint64 loff_t;
+typedef uint64 ino_t;
 typedef sint64 off_t;
 typedef uint64 vaddr_t;
 typedef uint64 paddr_t;
 typedef uint64 addr_t;
 typedef uint64 size_t;
 typedef uint64 irq_flags_t;
-
+typedef uint32 mode_t;
 typedef sint64 ssize_t;
 
 #if defined(__alpha__) || defined(__ia64__) || defined(__x86_64__) || defined(_WIN64) || defined(__LP64__) || defined(__LLP64__)

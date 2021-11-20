@@ -50,10 +50,7 @@ void qsort(void * aa, size_t n, size_t es, int (*cmp)(const void *, const void *
 
 #include <exit.h>
 
-static char *realpath(const char *restrict filename, char *restrict resolved)
-{
-	return NULL;
-}
+char *realpath(const char *restrict filename, char *restrict resolved);
 
 #ifdef __cplusplus
 }
