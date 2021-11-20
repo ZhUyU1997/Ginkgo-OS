@@ -45,7 +45,7 @@ unsigned sleep(unsigned seconds)
     return 0;
 }
 
-int isatty(int)
+int isatty(int fd)
 {
     PANIC("Unimplemented!!");
     return 0;
