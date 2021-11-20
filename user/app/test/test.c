@@ -5,6 +5,8 @@
 #include <types.h>
 #include <stdio.h>
 #include <wm.h>
+#include <environ.h>
+#include <log.h>
 
 void test_vmo()
 {
@@ -67,6 +69,32 @@ void test_stdio()
     printf("test stdio end\n");
 }
 
+void test_env()
+{
+    setenv("NAME", "VALUE", 0);
+    setenv("NAME", "VALUE1", 0);
+    LOGD("getenv: " $(getenv("NAME")));
+    setenv("NAME", "VALUE1", 1);
+    LOGD("getenv: " $(getenv("NAME")));
+    unsetenv("NAME");
+    LOGD("getenv: " $(getenv("NAME")));
+    setenv("NAME", "VALUE1", 0);
+    putenv("NAME1=VALUE1");
+    char **envp = environ;
+    for (; *envp; envp++)
+    {
+        LOGD("envp: " $(*envp));
+    }
+    clearenv();
+    LOGD("clearenv");
+
+    envp = environ;
+    for (; envp && *envp; envp++)
+    {
+        LOGD("envp: " $(*envp));
+    }
+}
+
 void test_wm()
 {
     // do_wm_init();
@@ -94,6 +122,7 @@ int main(int argc, char **argv, char **envp)
     test_futex();
     test_vfs();
     test_stdio();
+    test_env();
     test_wm();
     return 0;
 }
