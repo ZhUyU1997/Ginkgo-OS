@@ -10,6 +10,12 @@ X_CFLAGS	= -std=gnu11 -O3 -g -ggdb \
 				-ffreestanding -fsigned-char \
 				-fno-omit-frame-pointer -fno-common -nostdlib -mno-relax \
 				-fno-pie
+X_ASFLAGS	= -std=gnu11 -O3 -g -ggdb \
+				$(W_FLAGS) \
+				-march=rv64g -mabi=lp64d -mcmodel=medany \
+				-ffreestanding -fsigned-char \
+				-fno-omit-frame-pointer -fno-common -nostdlib -mno-relax \
+				-fno-pie
 
 X_INCDIRS	= rootfs/usr/include
 X_LDFLAGS	= -z max-page-size=4096  -N -T $(src)/user.ld -no-pie -nostdlib
