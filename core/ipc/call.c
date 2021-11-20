@@ -11,27 +11,32 @@
  */
 int ipc_send_cap(ipc_connection_t *conn, ipc_msg_t *ipc_msg)
 {
-    u64_t cap_slot_number;
+    u64_t slot_count;
     u64_t cap_slots_offset;
 
-    copy_from_user((char *)&cap_slot_number, (char *)&ipc_msg->cap_slot_number, sizeof(cap_slot_number));
+    copy_from_user((char *)&slot_count, (char *)&ipc_msg->slot_count, sizeof(slot_count));
     copy_from_user((char *)&cap_slots_offset, (char *)&ipc_msg->cap_slots_offset, sizeof(cap_slots_offset));
 
-    if (cap_slot_number == 0)
+    if (slot_count == 0)
         return 0;
 
-    u64_t *cap_buf = malloc(cap_slot_number * sizeof(*cap_buf));
-    copy_from_user((char *)cap_buf, (char *)ipc_msg + cap_slots_offset, sizeof(*cap_buf) * cap_slot_number);
+    slot_t *slot_buf = malloc(slot_count * sizeof(slot_t));
+    copy_from_user((char *)slot_buf, (char *)ipc_msg + cap_slots_offset, sizeof(slot_t) * slot_count);
 
-    for (int i = 0; i < cap_slot_number; i++)
+    for (int i = 0; i < slot_count; i++)
     {
-        u64_t dest_cap = slot_copy(process_self(), conn->target->process, cap_buf[i]);
-        cap_buf[i] = dest_cap;
+        if (slot_buf[i] == -1)
+        {
+            LOGW("slot == -1");
+            continue;
+        }
+        slot_t dest_slot = slot_copy(process_self(), conn->target->process, slot_buf[i]);
+        slot_buf[i] = dest_slot;
     }
 
-    copy_to_user((char *)ipc_msg + cap_slots_offset, (char *)cap_buf, sizeof(*cap_buf) * cap_slot_number);
+    copy_to_user((char *)ipc_msg + cap_slots_offset, (char *)slot_buf, sizeof(slot_t) * slot_count);
 
-    free(cap_buf);
+    free(slot_buf);
     return 0;
 }
 

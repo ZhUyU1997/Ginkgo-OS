@@ -26,6 +26,7 @@ SYSFUNC_DEF(vmo_write);
 SYSFUNC_DEF(vmo_read);
 SYSFUNC_DEF(vmo_map);
 SYSFUNC_DEF(vmo_map_to_process);
+SYSFUNC_DEF(vmo_destory);
 SYSFUNC_DEF(register_server);
 SYSFUNC_DEF(register_named_server);
 SYSFUNC_DEF(register_client);

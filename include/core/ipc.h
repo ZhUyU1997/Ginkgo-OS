@@ -63,7 +63,7 @@ typedef struct ipc_msg
     u64_t server_conn_slot;
     u64_t client_slot;
     u64_t data_len;
-    u64_t cap_slot_number;
+    u64_t slot_count;
     u64_t data_offset;
     u64_t cap_slots_offset;
 } ipc_msg_t;

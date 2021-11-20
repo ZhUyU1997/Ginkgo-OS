@@ -2,34 +2,33 @@
 #include <syscall.h>
 #include <stdio.h>
 #include <string.h>
+#include <log.h>
 
 #define SERVER_STACK_SIZE 0x4000UL
 #define SERVER_BUF_SIZE 0x4000UL
 #define CLIENT_BUF_SIZE 0x4000UL
 #define MAX_CLIENT 16
 
-ipc_msg_t *ipc_create_msg(ipc_struct_t *icb, u64_t data_len, u64_t cap_slot_number)
+ipc_msg_t *ipc_create_msg(ipc_struct_t *icb, u64_t data_len, u64_t slot_count)
 {
     ipc_msg_t *ipc_msg;
     int i;
 
-    if (sizeof(*ipc_msg) + data_len + sizeof(u64_t) * cap_slot_number > CLIENT_BUF_SIZE)
+    if (sizeof(*ipc_msg) + data_len + sizeof(slot_t) * slot_count > CLIENT_BUF_SIZE)
     {
-        printf("Out of buf\n");
-        while (1)
-            ;
+        LOGE("ipc_msg: Out of range\n");
         return NULL;
     }
 
     ipc_msg = (ipc_msg_t *)icb->shared_buf;
     ipc_msg->data_len = data_len;
-    ipc_msg->cap_slot_number = cap_slot_number;
+    ipc_msg->slot_count = slot_count;
 
     ipc_msg->data_offset = sizeof(*ipc_msg);
     ipc_msg->cap_slots_offset = ipc_msg->data_offset + data_len;
     memset(ipc_get_msg_data(ipc_msg), 0, data_len);
-    for (i = 0; i < cap_slot_number; i++)
-        ipc_set_msg_cap(ipc_msg, i, -1);
+    for (i = 0; i < slot_count; i++)
+        ipc_set_msg_slot(ipc_msg, i, -1);
 
     return ipc_msg;
 }
@@ -57,23 +56,23 @@ int ipc_set_msg_data(ipc_msg_t *ipc_msg, char *data, u64_t offset, u64_t len)
     return 0;
 }
 
-static u64_t *ipc_get_msg_cap_ptr(ipc_msg_t *ipc_msg, u64_t cap_id)
+static slot_t *ipc_get_msg_cap_ptr(ipc_msg_t *ipc_msg, u64_t slot_index)
 {
-    return (u64_t *)((char *)ipc_msg + ipc_msg->cap_slots_offset) + cap_id;
+    return (slot_t *)((char *)ipc_msg + ipc_msg->cap_slots_offset) + slot_index;
 }
 
-u64_t ipc_get_msg_cap(ipc_msg_t *ipc_msg, u64_t cap_slot_index)
+slot_t ipc_get_msg_slot(ipc_msg_t *ipc_msg, u64_t slot_index)
 {
-    if (cap_slot_index >= ipc_msg->cap_slot_number)
+    if (slot_index >= ipc_msg->slot_count)
         return -1;
-    return *ipc_get_msg_cap_ptr(ipc_msg, cap_slot_index);
+    return *ipc_get_msg_cap_ptr(ipc_msg, slot_index);
 }
 
-int ipc_set_msg_cap(ipc_msg_t *ipc_msg, u64_t cap_slot_index, u32_t cap)
+int ipc_set_msg_slot(ipc_msg_t *ipc_msg, u64_t slot_index, slot_t slot)
 {
-    if (cap_slot_index >= ipc_msg->cap_slot_number)
+    if (slot_index >= ipc_msg->slot_count)
         return -1;
-    *ipc_get_msg_cap_ptr(ipc_msg, cap_slot_index) = cap;
+    *ipc_get_msg_cap_ptr(ipc_msg, slot_index) = slot;
     return 0;
 }
 
