@@ -38,7 +38,7 @@ int vfs_close(int fd)
     return ret;
 }
 
-u64_t vfs_read(int fd, void *buf, u64_t len)
+ssize_t vfs_read(int fd, void *buf, size_t len)
 {
     ipc_msg_t *msg = ipc_create_msg(get_vfs_ipc(), GET_FS_REQUEST_SIZE(VFS_READ) + len, 0);
     struct fs_request *fr = (struct fs_request *)ipc_get_msg_data(msg);
@@ -55,7 +55,7 @@ u64_t vfs_read(int fd, void *buf, u64_t len)
     return ret;
 }
 
-u64_t vfs_write(int fd, void *buf, u64_t len)
+ssize_t vfs_write(int fd, void *buf, u64_t len)
 {
     ipc_msg_t *msg = ipc_create_msg(get_vfs_ipc(), GET_FS_REQUEST_SIZE(VFS_WRITE) + len, 0);
     struct fs_request *fr = (struct fs_request *)ipc_get_msg_data(msg);
@@ -66,12 +66,12 @@ u64_t vfs_write(int fd, void *buf, u64_t len)
     param->len = len;
     memcpy(param->buf, buf, len);
 
-    u64_t ret = ipc_call(get_vfs_ipc(), msg);
+    ssize_t ret = ipc_call(get_vfs_ipc(), msg);
     ipc_destroy_msg(msg);
     return ret;
 }
 
-s64_t vfs_lseek(int fd, s64_t off, int whence)
+off_t vfs_lseek(int fd, off_t off, int whence)
 {
     ipc_msg_t *msg = ipc_create_msg(get_vfs_ipc(), GET_FS_REQUEST_SIZE(VFS_LSEEK), 0);
     struct fs_request *fr = (struct fs_request *)ipc_get_msg_data(msg);
@@ -82,7 +82,7 @@ s64_t vfs_lseek(int fd, s64_t off, int whence)
     param->off = off;
     param->whence = whence;
 
-    s64_t ret = ipc_call(get_vfs_ipc(), msg);
+    ssize_t ret = ipc_call(get_vfs_ipc(), msg);
     ipc_destroy_msg(msg);
     return ret;
 }

@@ -139,10 +139,10 @@ static int cpio_vput(struct vfs_mount_t * m, struct vfs_node_t * n)
 	return 0;
 }
 
-static u64_t cpio_read(struct vfs_node_t * n, s64_t off, void * buf, u64_t len)
+static ssize_t cpio_read(struct vfs_node_t * n, s64_t off, void * buf, u64_t len)
 {
-	u64_t toff;
-	u64_t sz = 0;
+	s64_t toff;
+	ssize_t sz = 0;
 
 	if(n->v_type != VNT_REG)
 		return 0;
@@ -154,13 +154,13 @@ static u64_t cpio_read(struct vfs_node_t * n, s64_t off, void * buf, u64_t len)
 	if((n->v_size - off) < sz)
 		sz = n->v_size - off;
 
-	toff = (u64_t)((unsigned long)(n->v_data));
+	toff = (s64_t)(n->v_data);
 	sz = block_read(n->v_mount->m_dev, (u8_t *)buf, (toff + off), sz);
 
 	return sz;
 }
 
-static u64_t cpio_write(struct vfs_node_t * n, s64_t off, void * buf, u64_t len)
+static ssize_t cpio_write(struct vfs_node_t * n, s64_t off, void * buf, u64_t len)
 {
 	return 0;
 }
@@ -231,35 +231,35 @@ static int cpio_readdir(struct vfs_node_t * dn, s64_t off, struct vfs_dirent_t *
 
 	if((mode & 00170000) == 0140000)
 	{
-		d->d_type = VDT_SOCK;
+		d->d_type = DT_SOCK;
 	}
 	else if((mode & 00170000) == 0120000)
 	{
-		d->d_type = VDT_LNK;
+		d->d_type = DT_LNK;
 	}
 	else if ((mode & 00170000) == 0100000)
 	{
-		d->d_type = VDT_REG;
+		d->d_type = DT_REG;
 	}
 	else if ((mode & 00170000) == 0060000)
 	{
-		d->d_type = VDT_BLK;
+		d->d_type = DT_BLK;
 	}
 	else if ((mode & 00170000) == 0040000)
 	{
-		d->d_type = VDT_DIR;
+		d->d_type = DT_DIR;
 	}
 	else if ((mode & 00170000) == 0020000)
 	{
-		d->d_type = VDT_CHR;
+		d->d_type = DT_CHR;
 	}
 	else if ((mode & 00170000) == 0010000)
 	{
-		d->d_type = VDT_FIFO;
+		d->d_type = DT_FIFO;
 	}
 	else
 	{
-		d->d_type = VDT_REG;
+		d->d_type = DT_REG;
 	}
 
 	strlcpy(d->d_name, name, sizeof(d->d_name));

@@ -6,6 +6,7 @@
 #include <mutex.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#include <bits/__d_type.h>
 
 #define VFS_MAX_PATH (PATH_MAX)
 #define VFS_MAX_NAME (256)
@@ -38,21 +39,10 @@ struct vfs_stat_t {
 	u64_t st_mtime;
 };
 
-enum vfs_dirent_type_t {
-	VDT_UNK,
-	VDT_DIR,
-	VDT_CHR,
-	VDT_BLK,
-	VDT_REG,
-	VDT_LNK,
-	VDT_FIFO,
-	VDT_SOCK,
-};
-
 struct vfs_dirent_t {
 	u64_t d_off;
 	u32_t d_reclen;
-	enum vfs_dirent_type_t d_type;
+	unsigned char d_type;
 	char d_name[VFS_MAX_NAME];
 };
 
@@ -117,8 +107,8 @@ struct filesystem_t {
 	int (*vget)(struct vfs_mount_t *, struct vfs_node_t *);
 	int (*vput)(struct vfs_mount_t *, struct vfs_node_t *);
 
-	u64_t (*read)(struct vfs_node_t *, s64_t, void *, u64_t);
-	u64_t (*write)(struct vfs_node_t *, s64_t, void *, u64_t);
+	ssize_t (*read)(struct vfs_node_t *, s64_t, void *, u64_t);
+	ssize_t (*write)(struct vfs_node_t *, s64_t, void *, u64_t);
 	int (*truncate)(struct vfs_node_t *, s64_t);
 	int (*sync)(struct vfs_node_t *);
 	int (*readdir)(struct vfs_node_t *, s64_t, struct vfs_dirent_t *);
@@ -145,9 +135,9 @@ struct vfs_mount_t * vfs_mount_get(int index);
 int vfs_mount_count(void);
 int vfs_open(const char * path, u32_t flags, u32_t mode);
 int vfs_close(int fd);
-u64_t vfs_read(int fd, void * buf, u64_t len);
-u64_t vfs_write(int fd, void * buf, u64_t len);
-s64_t vfs_lseek(int fd, s64_t off, int whence);
+ssize_t vfs_read(int fd, void * buf, size_t len);
+ssize_t vfs_write(int fd, void * buf, size_t len);
+off_t vfs_lseek(int fd, off_t off, int whence);
 int vfs_fsync(int fd);
 int vfs_fchmod(int fd, u32_t mode);
 int vfs_fstat(int fd, struct vfs_stat_t * st);

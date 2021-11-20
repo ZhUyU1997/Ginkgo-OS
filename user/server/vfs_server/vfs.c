@@ -908,11 +908,11 @@ int vfs_close(int fd)
 	return 0;
 }
 
-u64_t vfs_read(int fd, void * buf, u64_t len)
+ssize_t vfs_read(int fd, void * buf, size_t len)
 {
 	struct vfs_node_t * n;
 	struct vfs_file_t * f;
-	u64_t ret;
+	ssize_t ret;
 
 	if(!buf || !len)
 		return 0;
@@ -950,11 +950,11 @@ u64_t vfs_read(int fd, void * buf, u64_t len)
 	return ret;
 }
 
-u64_t vfs_write(int fd, void * buf, u64_t len)
+ssize_t vfs_write(int fd, void * buf, size_t len)
 {
 	struct vfs_node_t * n;
 	struct vfs_file_t * f;
-	u64_t ret;
+	ssize_t ret;
 
 	if(!buf || !len)
 		return 0;
@@ -992,11 +992,11 @@ u64_t vfs_write(int fd, void * buf, u64_t len)
 	return ret;
 }
 
-s64_t vfs_lseek(int fd, s64_t off, int whence)
+off_t vfs_lseek(int fd, off_t off, int whence)
 {
 	struct vfs_node_t * n;
 	struct vfs_file_t * f;
-	s64_t ret;
+	off_t ret;
 
 	f = vfs_fd_to_file(fd);
 	if(!f)
