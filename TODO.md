@@ -53,6 +53,9 @@
 * [ ] support pthread
 * [ ] support shared library
 * [ ] support ELF
-* [ ] IPC buffer map
 * [ ] vfs:vmo优化速度
-* [ ] vfs:fd支持IO复用
+* [ ] vfs:fd支持IO多路复用
+* [ ] malloc:自动扩展内存
+* [ ] debug:backtrace
+* [ ] vfs:支持相对路径
+
