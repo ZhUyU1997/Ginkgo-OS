@@ -94,7 +94,7 @@ int spawn(slot_t *new_process, const char *restrict path,
     free(code);
     vfs_close(fd);
 
-    size_t stack_size = 4096 * 16;
+    size_t stack_size = 1024 * 1024;
     slot_t vmo_stack = usys_vmo_create(stack_size, VMO_DATA);
     char *env = prepare_env(vmo_stack, argv, envp);
 
