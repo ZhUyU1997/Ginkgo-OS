@@ -17,7 +17,9 @@
 
 #define fclampf(v, a, b) fminf(fmaxf(a, v), b)
 
-static void draw_icon(surface_t *base, float size, float x, float y)
+const char *logo[N] = {"eyes", "game", "test", "qjs", ""};
+
+static void draw_icon(surface_t *base, float size, float x, float y, const char *text)
 {
     float scale = size / 60.0;
 
@@ -27,6 +29,8 @@ static void draw_icon(surface_t *base, float size, float x, float y)
         stroke_color : ARGB(0x2FB2B2B2),
         stroke_width : 1,
     });
+
+    draw_text(base, x + 15 * scale, y + 5 * scale + size / 2 - (10 + 2) * scale, text, scale, RGB(0xffffff));
 }
 
 static float calc(int dis)
@@ -120,7 +124,7 @@ void dock(surface_t *base, int m_x, int m_y)
 
     for (int i = 0; i < N; i++)
     {
-        draw_icon(base, list[i].size, list[i].off, H - list[i].size - 10);
+        draw_icon(base, list[i].size, list[i].off, H - list[i].size - 10, logo[i]);
     }
 }
 
@@ -181,7 +185,7 @@ int main(int argc, char **argv)
             }
             else if (item == 3)
             {
-                spawn(NULL, "/bin/qjs", NULL, 0, (char *[]){"/bin/qjs", "/test.js", NULL}, NULL);
+                spawn(NULL, "/bin/qjs", NULL, 0, (char *[]){"/bin/qjs", "/main.js", NULL}, NULL);
             }
         }
         else if (WM_MOUSE_OUT_EVENT == e.type)
