@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <malloc.h>
 #include <syscall.h>
+#include <log.h>
 
 /*
  * Some macros.
@@ -33,8 +34,8 @@
 enum tlsf_public
 {
     /*
-	 * log2 of number of linear subdivisions of block sizes
-	 */
+     * log2 of number of linear subdivisions of block sizes
+     */
     SL_INDEX_COUNT_LOG2 = 5,
 };
 
@@ -45,13 +46,13 @@ enum tlsf_private
 {
 #if defined(TLSF_64BIT)
     /*
-	 * All allocation sizes and addresses are aligned to 16 bytes
-	 */
+     * All allocation sizes and addresses are aligned to 16 bytes
+     */
     ALIGN_SIZE_LOG2 = 4,
 #else
     /*
-	 * All allocation sizes and addresses are aligned to 8 bytes
-	 */
+     * All allocation sizes and addresses are aligned to 8 bytes
+     */
     ALIGN_SIZE_LOG2 = 3,
 #endif
     ALIGN_SIZE = (1 << ALIGN_SIZE_LOG2),
@@ -76,20 +77,20 @@ typedef struct block_header_t
     union
     {
         /*
-		 * Points to the previous physical block
-		 */
+         * Points to the previous physical block
+         */
         struct block_header_t *prev_phys_block;
         char align_data[ALIGN_SIZE];
     };
 
     /*
-	 * The size of this block, excluding the block header
-	 */
+     * The size of this block, excluding the block header
+     */
     size_t size;
 
     /*
-	 * Next and previous free blocks
-	 */
+     * Next and previous free blocks
+     */
     struct block_header_t *next_free;
     struct block_header_t *prev_free;
 } block_header_t;
@@ -100,19 +101,19 @@ typedef struct block_header_t
 typedef struct control_t
 {
     /*
-	 * Empty lists point at this block to indicate they are free.
-	 */
+     * Empty lists point at this block to indicate they are free.
+     */
     block_header_t block_null;
 
     /*
-	 * Bitmaps for free lists.
-	 */
+     * Bitmaps for free lists.
+     */
     unsigned int fl_bitmap;
     unsigned int sl_bitmap[FL_INDEX_COUNT];
 
     /*
-	 * Head of free lists.
-	 */
+     * Head of free lists.
+     */
     block_header_t *blocks[FL_INDEX_COUNT][SL_INDEX_COUNT];
 } control_t;
 
@@ -847,21 +848,47 @@ void memory_read_meminfo(size_t *mused, size_t *mfree)
     }
 }
 
+void mm_create_new_pool(size_t size)
+{
+    LOGD("create new pool (size: " $(size) ")");
+
+    int slot = usys_vmo_create(size, VMO_DATA);
+
+    if (slot < 0)
+    {
+        LOGE("Exception: failed to ceate vmo!!!");
+        return;
+    }
+
+    void *mem = usys_vmo_map(slot, NULL, PROT_READ | PROT_WRITE, 0);
+    if (!mem)
+    {
+        LOGE("Exception: failed to map!!!");
+        usys_vmo_destory(slot);
+        return;
+    }
+
+    tlsf_add_pool(__heap_pool, mem, size);
+}
+
 void *malloc(size_t size)
 {
     void *m;
 
-    if (__heap_pool)
+    if (!__heap_pool)
+        return NULL;
+
+    m = tlsf_malloc(__heap_pool, size);
+
+    if (m == NULL)
     {
+        mm_create_new_pool(align_up(size, 1024 * 1024));
         m = tlsf_malloc(__heap_pool, size);
 
-        if (m == NULL)
-        {
-            printf("Exception: out of memory!!!");
-        }
-        return m;
+        if (!m)
+            LOGE("Exception: out of memory!!!");
     }
-    return NULL;
+    return m;
 }
 
 void *memalign(size_t align, size_t size)
@@ -880,12 +907,22 @@ void *realloc(void *ptr, size_t size)
 {
     void *m;
 
-    if (__heap_pool)
+    if (!__heap_pool)
     {
-        m = tlsf_realloc(__heap_pool, ptr, size);
-        return m;
+        return NULL;
     }
-    return NULL;
+
+    m = tlsf_realloc(__heap_pool, ptr, size);
+
+    if (m == NULL)
+    {
+        mm_create_new_pool(align_up(size, 1024 * 1024));
+        m = tlsf_realloc(__heap_pool, ptr, size);
+
+        if (!m)
+            LOGE("Exception: out of memory!!!");
+    }
+    return m;
 }
 
 void *calloc(size_t nmemb, size_t size)
