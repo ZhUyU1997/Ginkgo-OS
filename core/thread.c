@@ -13,6 +13,7 @@ class_impl(thread_t, kobject_t){};
 
 constructor(thread_t)
 {
+    LOGD("new thread:" $(this));
     init_list_head(&this->ready_queue_node);
     init_list_head(&this->mlist);
     init_list_head(&this->node);

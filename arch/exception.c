@@ -81,6 +81,19 @@ static const char *get_scause_info(uint64 scause)
     return "";
 }
 
+static void print_backtrace(u64_t *frame_pointer, u64_t *return_address)
+{
+    printf("Backtrace:\n");
+    for (int i = 0;; i++)
+    {
+        printf("\t[%d] s0: %p ra: %p\n", i, frame_pointer, return_address);
+        if((u64_t *)frame_pointer[-2] <= frame_pointer)
+            break;
+        frame_pointer = (u64_t *)frame_pointer[-2];
+        return_address = (u64_t *)frame_pointer[-1];
+    }
+}
+
 void do_IRQ(struct pt_regs *regs)
 {
     uint64 sepc = regs->sepc;
@@ -139,7 +152,8 @@ void do_IRQ(struct pt_regs *regs)
             printv("\e[31m");
             thread_t *self = thread_self();
             if (self)
-                printv("Thread: " $(self) " "$(self->name) "\n");
+                printv("Thread: " $(self) " " $(self->name) "\n");
+            print_backtrace(regs->s0, regs->ra);
 
             printv("Exception Description: " $(get_scause_info(scause)) "\n");
             printv("sepc: " $(regs->sepc) "\n");

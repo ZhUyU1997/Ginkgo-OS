@@ -16,7 +16,7 @@ ipc_msg_t *ipc_create_msg(ipc_struct_t *icb, u64_t data_len, u64_t slot_count)
 
     if (sizeof(*ipc_msg) + data_len + sizeof(slot_t) * slot_count > CLIENT_BUF_SIZE)
     {
-        LOGE("ipc_msg: Out of range\n");
+        LOGE("ipc_msg: out of range");
         return NULL;
     }
 
