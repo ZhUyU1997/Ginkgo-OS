@@ -5,6 +5,9 @@
 #include <string.h>
 void draw_text(surface_t *base, int x, int y, char *c, float size, color_t color)
 {
+	if(!base || !c || !strlen(c))
+		return;
+
 	context_t *ctx = &(context_t){0};
 	context_init(ctx, base);
 
