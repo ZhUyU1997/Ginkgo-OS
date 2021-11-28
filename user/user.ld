@@ -36,6 +36,20 @@ SECTIONS
         PROVIDE(__bss_end = .);
     }
 
+	.class.type ALIGN(8) :
+	{
+		PROVIDE(__class_type_start = .);
+		KEEP(*(.class.type))
+		PROVIDE(__class_type_end = .);
+	}
+
+	.class.table ALIGN(8) :
+	{
+		PROVIDE(__class_table_start = .);
+		KEEP(*(.class.table))
+		PROVIDE(__class_table_end = .);
+	}
+
     PROVIDE(end = ALIGN(0x1000));
     PROVIDE(__heap_start = ALIGN(0x1000));
 }
