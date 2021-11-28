@@ -87,7 +87,7 @@ static void print_backtrace(u64_t *frame_pointer, u64_t *return_address)
     for (int i = 0;; i++)
     {
         printf("\t[%d] s0: %p ra: %p\n", i, frame_pointer, return_address);
-        if((u64_t *)frame_pointer[-2] <= frame_pointer)
+        if ((u64_t *)frame_pointer[-2] <= frame_pointer)
             break;
         frame_pointer = (u64_t *)frame_pointer[-2];
         return_address = (u64_t *)frame_pointer[-1];
@@ -149,12 +149,10 @@ void do_IRQ(struct pt_regs *regs)
 
         default:
         {
-            printv("\e[31m");
+            printv("\n\e[31m");
             thread_t *self = thread_self();
             if (self)
                 printv("Thread: " $(self) " " $(self->name) "\n");
-            print_backtrace(regs->s0, regs->ra);
-
             printv("Exception Description: " $(get_scause_info(scause)) "\n");
             printv("sepc: " $(regs->sepc) "\n");
             printv("ra: " $(regs->ra) "\n");
@@ -170,6 +168,10 @@ void do_IRQ(struct pt_regs *regs)
             printv("s10: " $(regs->s10) " s11: " $(regs->s11) "\n");
             printv("t3: " $(regs->t3) " t4: " $(regs->t4) " t5: " $(regs->t5) " t6: " $(regs->t6) "\n");
             printv("sstatus: " $(regs->sstatus) " sbadaddr: " $(regs->sbadaddr) " scause: " $(regs->scause) "\n");
+
+            printv("\n");
+            print_backtrace(regs->s0, regs->ra);
+
             while (1)
                 ;
             break;
