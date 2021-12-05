@@ -13,19 +13,18 @@
 
 #define W 640
 #define H 120
-#define N 5
+#define N 6
 
 #define fclampf(v, a, b) fminf(fmaxf(a, v), b)
 
-const char *logo[N] = {"eyes", "game", "test", "qjs", ""};
+const char *logo[N] = {"eyes", "game", "test", "qjs", "flex", "pluto"};
 
 static void draw_icon(surface_t *base, float size, float x, float y, const char *text)
 {
     float scale = size / 60.0;
 
-    draw_rectangle(base, x + 5 * scale, y + 5 * scale, size - 10 * scale, size - 10 * scale, 10, (style_t){
+    draw_rectangle(base, x + 5 * scale, y + 5 * scale, size - 10 * scale, size - 10 * scale, (float[4]){10, 10, 10, 10}, NULL, (style_t){
         fill_color : RGB(0xFF00BFA5),
-        border_radius : {1, 1, 1, 1},
         stroke_color : ARGB(0x2FB2B2B2),
         stroke_width : 1,
     });
@@ -115,9 +114,8 @@ void dock(surface_t *base, int m_x, int m_y)
         list[i].size = d2 - d1;
     }
 
-    draw_rectangle(base, list[0].off, H - 60 - 10, list[N - 1].size + list[N - 1].off - list[0].off, 60, 10, (style_t){
+    draw_rectangle(base, list[0].off, H - 60 - 10, list[N - 1].size + list[N - 1].off - list[0].off, 60, (float[]){10, 10, 10, 10}, NULL, (style_t){
         fill_color : ARGB(0x2fD2D2D2),
-        border_radius : {1, 1, 1, 1},
         stroke_color : ARGB(0x2FB2B2B2),
         stroke_width : 1,
     });
@@ -186,6 +184,14 @@ int main(int argc, char **argv)
             else if (item == 3)
             {
                 spawn(NULL, "/bin/qjs", NULL, 0, (char *[]){"/bin/qjs", "/main.js", NULL}, NULL);
+            }
+            else if (item == 4)
+            {
+                spawn(NULL, "/bin/flex", NULL, 0, (char *[]){"/bin/flex", NULL}, NULL);
+            }
+            else if (item == 5)
+            {
+                spawn(NULL, "/bin/pluto", NULL, 0, (char *[]){"/bin/pluto", NULL}, NULL);
             }
         }
         else if (WM_MOUSE_OUT_EVENT == e.type)

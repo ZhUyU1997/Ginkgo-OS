@@ -79,7 +79,7 @@ int pclose(FILE *f);
 FILE *fdopen(int fd, const char *mode);
 
 int remove(const char * path);
-int rename(const char * old, const char * new);
+int rename(const char * oldname, const char * newname);
 int system(const char * cmd);
 
 int feof(FILE * f);

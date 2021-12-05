@@ -1,4 +1,6 @@
 #include <math.h>
+#include <stdlib.h>
+
 #include "gato/render.h"
 #include "gato/surface.h"
 #include "gato/macro.h"
@@ -141,75 +143,72 @@ void draw_ellipse(surface_t *base, float x, float y, float w, float h, style_t s
     context_exit(ctx);
 }
 
-void draw_rectangle(surface_t *base, float x, float y, float w, float h, float radius, style_t style)
+void draw_rectangle(surface_t *base, float x, float y, float w, float h, float radius[4], float border[4], style_t style)
 {
     context_t *ctx = &(context_t){0};
 
     context_init(ctx, base);
 
-    //FIXME: unable to add two same points
-    if (radius != 0.0)
+    // FIXME: unable to add two same points
+    float r[4] = {0, 0, 0, 0};
+
+    if (radius != NULL)
     {
+        int max_index = 0;
 
-        if (style.border_radius[1])
-        {
-            ctx->move_to(ctx, x + w - radius, y);
-            ctx->cubic_bezto(ctx, (point_t){x + w - radius, y},
-                             (point_t){x + w - radius * (1 - KAPPA90), y},
-                             (point_t){x + w, y + radius * (1 - KAPPA90)},
-                             (point_t){x + w, y + radius});
-        }
-        else
-        {
-            ctx->move_to(ctx, x + w, y);
-        }
+        for (int i = 1; i < 4; i++)
+            if (radius[i] > radius[max_index])
+                max_index = i;
 
-        if (style.border_radius[2])
-        {
-            ctx->line_to(ctx, x + w, y + h - radius);
-            ctx->cubic_bezto(ctx, (point_t){x + w, y + h - radius},
-                             (point_t){x + w, y + h - radius * (1 - KAPPA90)},
-                             (point_t){x + w - radius * (1 - KAPPA90), y + h},
-                             (point_t){x + w - radius, y + h});
-        }
-        else
-        {
-            ctx->line_to(ctx, x + w, y + h);
-        }
+        float radius_max = radius[max_index];
 
-        if (style.border_radius[3])
+        if (radius_max > 0.0f)
         {
-            ctx->line_to(ctx, x + radius, y + h);
-            ctx->cubic_bezto(ctx, (point_t){x + radius, y + h},
-                             (point_t){x + radius * (1 - KAPPA90), y + h},
-                             (point_t){x, y + h - radius * (1 - KAPPA90)},
-                             (point_t){x, y + h - radius});
-        }
-        else
-        {
-            ctx->line_to(ctx, x, y + h);
-        }
+            float radius_next = radius[(max_index + 1) % 4];
+            float radius_other = radius[(max_index + 2) % 4];
+            float radius_prev = radius[(max_index + 3) % 4];
 
-        if (style.border_radius[0])
-        {
-            ctx->line_to(ctx, x, y + radius);
-            ctx->cubic_bezto(ctx, (point_t){x, y + radius},
-                             (point_t){x, y + radius * (1 - KAPPA90)},
-                             (point_t){x + radius * (1 - KAPPA90), y},
-                             (point_t){x + radius, y});
-        }
-        else
-        {
-            ctx->line_to(ctx, x, y);
+            float r1 = radius_next + radius_max > w ? w * radius_max / (radius_next + radius_max) : radius_max;
+            float r2 = radius_prev + radius_max > w ? w * radius_max / (radius_prev + radius_max) : radius_max;
+
+            r[max_index] = fmaxf(r1, r2);
+            r[(max_index + 1) % 4] = r[max_index] * radius_next / radius_max;
+            r[(max_index + 2) % 4] = r[max_index] * radius_other / radius_max;
+            r[(max_index + 3) % 4] = r[max_index] * radius_prev / radius_max;
         }
     }
-    else
-    {
-        ctx->move_to(ctx, x, y);
-        ctx->line_to(ctx, x + w, y);
-        ctx->line_to(ctx, x + w, y + h);
-        ctx->line_to(ctx, x, y + h);
-    }
+
+    ctx->move_to(ctx, x + w - r[1], y);
+
+    if (r[1] > 0.0f)
+        ctx->cubic_bezto(ctx, (point_t){x + w - r[1], y},
+                         (point_t){x + w - r[1] * (1 - KAPPA90), y},
+                         (point_t){x + w, y + r[1] * (1 - KAPPA90)},
+                         (point_t){x + w, y + r[1]});
+
+    ctx->line_to(ctx, x + w, y + h - r[2]);
+
+    if (r[2] > 0.0f)
+        ctx->cubic_bezto(ctx, (point_t){x + w, y + h - r[2]},
+                         (point_t){x + w, y + h - r[2] * (1 - KAPPA90)},
+                         (point_t){x + w - r[2] * (1 - KAPPA90), y + h},
+                         (point_t){x + w - r[2], y + h});
+
+    ctx->line_to(ctx, x + r[3], y + h);
+
+    if (r[3] > 0.0f)
+        ctx->cubic_bezto(ctx, (point_t){x + r[3], y + h},
+                         (point_t){x + r[3] * (1 - KAPPA90), y + h},
+                         (point_t){x, y + h - r[3] * (1 - KAPPA90)},
+                         (point_t){x, y + h - r[3]});
+
+    ctx->line_to(ctx, x, y + r[0]);
+
+    if (r[0] > 0.0f)
+        ctx->cubic_bezto(ctx, (point_t){x, y + r[0]},
+                         (point_t){x, y + r[0] * (1 - KAPPA90)},
+                         (point_t){x + r[0] * (1 - KAPPA90), y},
+                         (point_t){x + r[0], y});
 
     ctx->close_path(ctx);
     ctx->render(ctx, x, y, style);

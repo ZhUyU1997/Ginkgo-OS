@@ -27,7 +27,6 @@ extern "C"
         int n_shadow;
         int top;
         int left;
-        char border_radius[4];
         surface_t *clip_image;
         float background_blur;
     } style_t;
@@ -125,7 +124,7 @@ extern "C"
     void draw_circle(surface_t *base, float x, float y, float radius, style_t style);
 
     void draw_ellipse(surface_t *base, float x, float y, float w, float h, style_t style);
-    void draw_rectangle(surface_t *base, float x, float y, float w, float h, float radius, style_t style);
+    void draw_rectangle(surface_t *base, float x, float y, float w, float h, float radius[4], float border[4], style_t style);
     void draw_svg(surface_t *base, char *path, float vb_w, float vb_h, float w, float h, int x, int y, color_t color);
     void draw_text(surface_t *base, int x, int y, char *c, float size, color_t color);
     void draw_image(surface_t *base, const char *file, int x, int y, int w, int h);

@@ -25,6 +25,8 @@
     PRINT_FUNC(u, unsigned int),      \
     PRINT_FUNC(p, long int),          \
     PRINT_FUNC(x, unsigned long int), \
+    PRINT_FUNC(f, double),            \
+    PRINT_FUNC(f, float),             \
     PRINT_FUNC(p, default))(value);
 
 #define printv(...) ({ FOR_EACH(PRINT, ##__VA_ARGS__) })
@@ -33,6 +35,7 @@
 PRINT_TEMPLATE(p, const void *);
 PRINT_TEMPLATE(s, const char *);
 PRINT_TEMPLATE(d, const int);
+PRINT_TEMPLATE(f, const double);
 PRINT_TEMPLATE2(u, const unsigned int)
 {
     printf("%d", value);

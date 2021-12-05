@@ -24,6 +24,7 @@ surface_t *surface_alloc(int width, int height)
     s->pixels = calloc(1, width * height * sizeof(color_t));
     s->width = width;
     s->height = height;
+    s->stride = width * sizeof(color_t);
 
     return s;
 }
@@ -39,6 +40,7 @@ void surface_wrap(surface_t *s, color_t *c, int w, int h)
 {
     s->width = w;
     s->height = h;
+    s->stride = w * sizeof(color_t);
     s->pixels = c;
 }
 
@@ -54,6 +56,7 @@ surface_t *surface_alloc_wrap(color_t *c, int width, int height)
     s = calloc(1, sizeof(surface_t));
     s->width = width;
     s->height = height;
+    s->stride = width * sizeof(color_t);
     s->pixels = c;
     return s;
 }

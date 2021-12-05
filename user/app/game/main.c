@@ -24,7 +24,7 @@ static void draw_tile(surface_t *base, int x, int y, struct minesweeper_tile *ti
     {
         draw_rectangle(
             base,
-            BOX_SIZE * x, BOX_SIZE * y, BOX_SIZE, BOX_SIZE, 0,
+            BOX_SIZE * x, BOX_SIZE * y, BOX_SIZE, BOX_SIZE, NULL, NULL,
             (style_t){
                 .fill_color = (x + y) % 2 ? ARGB(0xFFE5C29F) : ARGB(0xFFD7B899),
             });
@@ -51,7 +51,7 @@ static void draw_tile(surface_t *base, int x, int y, struct minesweeper_tile *ti
         {
             draw_rectangle(
                 base,
-                BOX_SIZE * x, BOX_SIZE * y, BOX_SIZE + 0.5, BOX_SIZE, 0,
+                BOX_SIZE * x, BOX_SIZE * y, BOX_SIZE + 0.5, BOX_SIZE, NULL, NULL,
                 (style_t){
                     .fill_color = (x + y) % 2 ? ARGB(0xFFAAD751) : ARGB(0xFFA2D149),
                 });

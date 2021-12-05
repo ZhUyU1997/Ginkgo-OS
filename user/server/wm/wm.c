@@ -223,49 +223,6 @@ static bool_t wm_window_show(wid_t id)
 
     return TRUE;
 }
-static void draw_win_framewire(wid_t id)
-{
-    window_t *win = win_get(id);
-    draw_rectangle(win->surface, 2, 2, win->config.width - 3, win->config.height - 3, 10,
-                   (style_t){
-                       fill_color : RGB(0xe0dfe7),
-                       border_radius : {1, 1, 1, 1},
-                       stroke_color : RGB(0x555555),
-                       stroke_width : 1
-                   });
-    draw_circle(win->surface, 20, 20, 6, (style_t){
-        fill_color : RGB(0xff5f58)
-    });
-    draw_circle(win->surface, 35, 20, 6, (style_t){
-        fill_color : RGB(0xfbbd2f)
-    });
-    draw_circle(win->surface, 50, 20, 6, (style_t){
-        fill_color : RGB(0x27c942)
-    });
-}
-
-static void draw_wins(surface_t *base)
-{
-    static int a[][4] = {
-        {50, 50, 250, 180},
-        {250, 150, 250, 180},
-        {150, 200, 250, 180},
-    };
-
-    // for (int i = 0; i < sizeof(a) / sizeof(a[0]); i++)
-    // {
-    //     wid_t id = wm_window_create(a[i][0], a[i][1], a[i][2], a[i][3], ARGB(0));
-    //     draw_win_framewire(id);
-    //     wm_window_show(id);
-    // }
-
-    // for (int i = 0; i < 50; i++)
-    // {
-    //     wid_t id = wm_window_create(50 + i * 4, 50 + i * 4, 250, 180, ARGB(0));
-    //     draw_win_framewire(id);
-    //     wm_window_show(id);
-    // }
-}
 
 static wid_t draw_cursor(int x, int y)
 {
@@ -311,7 +268,6 @@ void do_wm_event_loop()
     surface_wrap(base, (color_t *)addr, width, height);
 
     wm_init(base);
-    draw_wins(base);
 
     wid_t cursor = draw_cursor(prev_mouse_x, prev_mouse_y);
     wm_cursor(cursor);
