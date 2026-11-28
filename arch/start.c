@@ -55,6 +55,12 @@ void start()
     // disable paging for now.
     csr_write(satp, 0);
 
+    // Give supervisor mode access to all of physical memory.
+    // QEMU >= 6.0 raises an illegal instruction on mret to S-mode when
+    // no PMP entry is configured (pmp_get_num_rules() == 0).
+    csr_write(pmpaddr0, 0x3fffffffffffff);
+    csr_write(pmpcfg0, PMP_R | PMP_W | PMP_X | PMP_A_TOR);
+
     // keep each CPU's hartid in its tp register, for cpuid().
     int id = csr_read(mhartid);
     register_write(tp, id);
