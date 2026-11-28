@@ -51,7 +51,7 @@ void eyes(surface_t *base, int win_x, int win_y, int x_root, int y_root)
 int main(int argc, char **argv)
 {
     do_wm_init();
-    window_t *win = wm_window_create(100, 0, W, H, ARGB(0));
+    window_t *win = wm_window_create_ex(100, 0, W, H, ARGB(0), "eyes", WM_WINDOW_FLAG_DECORATED);
     wm_window_event_mask_set(win, WM_ROOT_ABS_EVENT);
     wm_window_show(win);
 
@@ -64,7 +64,19 @@ int main(int argc, char **argv)
     while (1)
     {
         wm_event_t e;
-        wm_window_poll_event(win, &e, NULL);
+        int ret = wm_window_poll_event(win, &e, NULL);
+
+        if (ret <= 0)
+        {
+            wm_window_destory(win);
+            break;
+        }
+
+        if (e.type == WM_CLOSE_EVENT)
+        {
+            wm_window_destory(win);
+            break;
+        }
 
         if (WM_ROOT_ABS_EVENT == e.type)
         {

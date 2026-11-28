@@ -78,7 +78,7 @@ static int TestVG(char *data, int width, int height)
 int main(int argc, char **argv)
 {
     do_wm_init();
-    window_t *win = wm_window_create(100, 100, WINDOW_W, WINDOW_H, RGB(0xffffff));
+    window_t *win = wm_window_create_ex(100, 100, WINDOW_W, WINDOW_H, RGB(0xffffff), "pluto", WM_WINDOW_FLAG_DECORATED);
     wm_window_event_mask_set(win, WM_ROOT_ABS_EVENT);
     wm_window_show(win);
 

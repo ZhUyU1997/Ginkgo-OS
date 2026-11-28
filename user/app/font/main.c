@@ -36,7 +36,7 @@ int main(int argc, char **argv)
     }
 
     do_wm_init();
-    window_t *win = wm_window_create(200, 150, 200, 200, RGB(0xffffff));
+    window_t *win = wm_window_create_ex(200, 150, 200, 200, RGB(0xffffff), "font", WM_WINDOW_FLAG_DECORATED);
     wm_window_event_mask_set(win, WM_ABS_EVENT | WM_MOUSEBUTTONDOWN_EVENT);
     wm_window_show(win);
 

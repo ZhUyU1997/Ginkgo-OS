@@ -4,6 +4,7 @@
 #include <malloc.h>
 #include <gato/surface.h>
 #include <syscall.h>
+#include <string.h>
 
 static ipc_struct_t *wm_client_ipc = &(ipc_struct_t){};
 
@@ -19,11 +20,10 @@ int wm_window_poll_event(window_t *win, wm_event_t *e, kduration_t *timeout)
         .signals = 1,
     };
     usys_object_wait_many(&desc, 1, timeout);
-    int ret = usys_fifo_read(win->connect.event, e, sizeof(wm_event_t));
-    return ret;
+    return usys_fifo_read(win->connect.event, e, sizeof(wm_event_t));
 }
 
-window_t *wm_window_create(int x, int y, int width, int height, color_t bg)
+window_t *wm_window_create_ex(int x, int y, int width, int height, color_t bg, const char *title, uint32_t flags)
 {
     ipc_msg_t *msg = ipc_create_msg(get_wm_ipc(), GET_WM_REQUEST_SIZE(WM_WINDOW_CREATE), 0);
     struct wm_request *fr = (struct wm_request *)ipc_get_msg_data(msg);
@@ -35,6 +35,9 @@ window_t *wm_window_create(int x, int y, int width, int height, color_t bg)
     param->width = width;
     param->height = height;
     param->bg = bg;
+    param->flags = flags;
+    strncpy(param->title, title ? title : "", WM_WINDOW_TITLE_MAX - 1);
+    param->title[WM_WINDOW_TITLE_MAX - 1] = '\0';
 
     wid_t ret = ipc_call(get_wm_ipc(), msg);
 
@@ -46,6 +49,11 @@ window_t *wm_window_create(int x, int y, int width, int height, color_t bg)
     surface_wrap(win->connect.surface, (color_t *)addr, width, height);
     ipc_destroy_msg(msg);
     return win;
+}
+
+window_t *wm_window_create(int x, int y, int width, int height, color_t bg)
+{
+    return wm_window_create_ex(x, y, width, height, bg, "", WM_WINDOW_FLAG_DECORATED);
 }
 
 void wm_window_destory(window_t *win)

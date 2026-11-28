@@ -10,6 +10,11 @@ typedef int wid_t;
 #define WID_MAX 256
 #define WID_INVALID WID_MAX
 
+#define WM_WINDOW_FLAG_DECORATED (1UL << 0)
+#define WM_WINDOW_TITLE_MAX 32
+#define WM_TITLE_HEIGHT 26
+#define WM_CLOSE_TIMEOUT_MS 1000
+
 struct window_config_t
 {
     int x, y, width, height;
@@ -39,6 +44,7 @@ enum WM_EVENT_TYPE
     WM_FLUSH_EVENT = 1UL << 5,
     WM_MOUSE_IN_EVENT = 1UL << 6,
     WM_MOUSE_OUT_EVENT = 1UL << 7,
+    WM_CLOSE_EVENT = 1UL << 8,
 };
 
 typedef struct wm_event_t
@@ -102,6 +108,8 @@ struct wm_request
             int width;
             int height;
             color_t bg;
+            uint32_t flags;
+            char title[WM_WINDOW_TITLE_MAX];
             window_connect_t connect;
         } WM_WINDOW_CREATE;
         struct WM_WINDOW_DESTORY_T

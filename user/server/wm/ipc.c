@@ -3,6 +3,7 @@
 #include <types.h>
 #include <stdio.h>
 #include <malloc.h>
+#include <string.h>
 #include <ipc.h>
 #include <gato/render.h>
 #include <list.h>
@@ -20,15 +21,20 @@ static void wm_merge_update_region(region_t r)
         }});
 }
 
-static wid_t wm_window_create_with_connect(int x, int y, int width, int height, color_t bg, slot_t client, window_connect_t *connect)
+static wid_t wm_window_create_with_connect(int x, int y, int width, int height, color_t bg,
+                                           const char *title, uint32_t flags,
+                                           slot_t client, window_connect_t *connect)
 {
     window_t *w = calloc(1, sizeof(window_t));
 
+    w->decorated = (flags & WM_WINDOW_FLAG_DECORATED) ? TRUE : FALSE;
     w->config.x = x;
-    w->config.y = y;
+    w->config.y = y + (w->decorated ? WM_TITLE_HEIGHT : 0);
     w->config.width = width;
     w->config.height = height;
     w->bg = bg;
+    strncpy(w->title, title ? title : "", WM_WINDOW_TITLE_MAX - 1);
+    w->title[WM_WINDOW_TITLE_MAX - 1] = '\0';
     w->vmo = usys_vmo_create(width * height * sizeof(color_t), VMO_DATA);
     w->event = usys_fifo_create(sizeof(struct input_event_t) * 64);
     init_list_head(&w->node);
@@ -45,16 +51,23 @@ static wid_t wm_window_create_with_connect(int x, int y, int width, int height, 
     return wid_alloc(w);
 }
 
-static void wm_window_destory(wid_t id)
+void wm_window_destroy(wid_t id)
 {
     window_t *w = win_get(id);
 
-    if (w)
-    {
-        surface_free(w->surface);
-        free(w);
-        wid_free(id);
-    }
+    if (!w)
+        return;
+
+    wm_merge_update_region(wm_window_frame(w));
+    list_del_init(&w->node);
+    /*
+     * The kernel currently panics when a mapped VMO is destroyed, and there
+     * is no user-space unmap syscall yet.  Drop the window from the WM and
+     * let the client release its own slots on exit; the server-side VMO slot
+     * is leaked until VMO reference counting/unmap support lands.
+     */
+    free(w);
+    wid_free(id);
 }
 
 static bool_t wm_window_config_set(wid_t id, struct window_config_t *config)
@@ -95,7 +108,7 @@ static bool_t wm_window_show(wid_t id)
 
     wm_raise(id);
 
-    wm_merge_update_region((region_t){w->config.x, w->config.y, w->surface->width, w->surface->height});
+    wm_merge_update_region(wm_window_frame(w));
     return TRUE;
 }
 
@@ -106,6 +119,7 @@ static bool_t wm_window_hide(wid_t id)
     if (!w)
         return FALSE;
 
+    wm_merge_update_region(wm_window_frame(w));
     list_del_init(&w->node);
     return TRUE;
 }
@@ -113,23 +127,41 @@ static bool_t wm_window_hide(wid_t id)
 static void wm_window_update(wid_t id)
 {
     window_t *w = win_get(id);
-    region_t r1 = {w->config.x, w->config.y, w->surface->width, w->surface->height};
-    wm_merge_update_region(r1);
+
+    /*
+     * A client may still send an update after the WM close timeout has
+     * removed its window.  Dropping the update is safer than dereferencing
+     * a stale window id.
+     */
+    if (!w)
+        return;
+
+    wm_merge_update_region(wm_window_frame(w));
 }
 
 static void wm_window_raise(wid_t id)
 {
     window_t *w = win_get(id);
+
+    if (!w)
+        return;
+
     wm_raise(id);
-    wm_merge_update_region((region_t){w->config.x, w->config.y, w->surface->width, w->surface->height});
+    wm_merge_update_region(wm_window_frame(w));
 }
 
 static void wm_window_move(wid_t id, int dx, int dy)
 {
     window_t *w = win_get(id);
+
+    if (!w || w->maximized)
+        return;
+
+    region_t r1 = wm_window_frame(w);
     w->config.x += dx;
     w->config.y += dy;
-    wm_window_update(id);
+    region_t r2 = wm_window_frame(w);
+    wm_merge_update_region(region_union(r1, r2));
 }
 
 u64_t wm_dispatch(ipc_msg_t *ipc_msg)
@@ -141,12 +173,24 @@ u64_t wm_dispatch(ipc_msg_t *ipc_msg)
     case WM_WINDOW_CREATE:
     {
         GET_WM_REQUEST(param, WM_WINDOW_CREATE, fr);
-        return wm_window_create_with_connect(param->x, param->y, param->width, param->height, param->bg, ipc_msg->client_slot, &param->connect);
+        return wm_window_create_with_connect(param->x, param->y, param->width, param->height, param->bg,
+                                             param->title, param->flags,
+                                             ipc_msg->client_slot, &param->connect);
     }
     case WM_WINDOW_DESTORY:
     {
         GET_WM_REQUEST(param, WM_WINDOW_DESTORY, fr);
-        wm_window_destory(param->id);
+        /*
+         * Do not mutate wm.win_list from the IPC callback: the WM thread may
+         * be in the middle of compositing when the client calls us.  Defer
+         * the actual free to the render loop, which owns the window list.
+         */
+        wm_send_render_event((struct wm_render_event_t){
+            .type = WM_DESTROY,
+            .destroy_event = {
+                .id = param->id,
+            },
+        });
         break;
     }
     case WM_WINDOW_CONFIG_SET:

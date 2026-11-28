@@ -19,17 +19,93 @@
 
 const char *logo[N] = {"eyes", "game", "test", "qjs", "flex", "pluto"};
 
+static void draw_app_icon(surface_t *base, const char *name, float cx, float cy, float s)
+{
+    if (!strcmp(name, "eyes"))
+    {
+        draw_circle(base, cx - 10 * s, cy, 10 * s, (style_t){.fill_color = RGB(0xffffff)});
+        draw_circle(base, cx + 10 * s, cy, 10 * s, (style_t){.fill_color = RGB(0xffffff)});
+        draw_circle(base, cx - 8.5 * s, cy + 1.5 * s, 3.5 * s, (style_t){.fill_color = RGB(0x101820)});
+        draw_circle(base, cx + 8.5 * s, cy + 1.5 * s, 3.5 * s, (style_t){.fill_color = RGB(0x101820)});
+    }
+    else if (!strcmp(name, "game"))
+    {
+        for (int y = 0; y < 3; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                draw_rectangle(base, cx - 16.25 * s + x * 11.5 * s, cy - 16.25 * s + y * 11.5 * s, 9.5 * s, 9.5 * s,
+                               (float[4]){2 * s, 2 * s, 2 * s, 2 * s}, NULL,
+                               (style_t){.fill_color = ((x + y) & 1) ? RGB(0x0B5D4B) : RGB(0x0E7C64)});
+            }
+        }
+        draw_circle(base, cx + 14 * s, cy - 12 * s, 3.2 * s, (style_t){.fill_color = RGB(0xE05A5A)});
+    }
+    else if (!strcmp(name, "test"))
+    {
+        draw_rectangle(base, cx - 19 * s, cy - 13 * s, 38 * s, 26 * s,
+                       (float[4]){4 * s, 4 * s, 4 * s, 4 * s}, NULL,
+                       (style_t){.fill_color = RGB(0x171A22)});
+        draw_line(base, (point_t){cx - 13 * s, cy - 5 * s}, (point_t){cx - 5 * s, cy}, (style_t){
+            .stroke_color = RGB(0x7CFC9A),
+            .stroke_width = 2 * s,
+        });
+        draw_line(base, (point_t){cx - 5 * s, cy}, (point_t){cx - 13 * s, cy + 5 * s}, (style_t){
+            .stroke_color = RGB(0x7CFC9A),
+            .stroke_width = 2 * s,
+        });
+        draw_rectangle(base, cx - 2 * s, cy + 5 * s, 10 * s, 2 * s, (float[4]){0, 0, 0, 0}, NULL,
+                       (style_t){.fill_color = RGB(0x7CFC9A)});
+    }
+    else if (!strcmp(name, "qjs"))
+    {
+        draw_circle(base, cx, cy, 18 * s, (style_t){.fill_color = RGB(0x1C2430)});
+        draw_polygon(base, (point_t[]){
+            {cx + 3 * s, cy - 15 * s},
+            {cx - 11 * s, cy + 1.5 * s},
+            {cx - 1.5 * s, cy + 1.5 * s},
+            {cx - 5.5 * s, cy + 15 * s},
+            {cx + 11 * s, cy - 3 * s},
+            {cx + 1.5 * s, cy - 3 * s},
+        }, 6, (style_t){.fill_color = RGB(0xF7DF4E)});
+    }
+    else if (!strcmp(name, "flex"))
+    {
+        draw_rectangle(base, cx - 18 * s, cy - 13 * s, 36 * s, 5.5 * s, (float[4]){2.75 * s, 2.75 * s, 2.75 * s, 2.75 * s}, NULL,
+                       (style_t){.fill_color = RGB(0x4A90E2)});
+        draw_rectangle(base, cx - 18 * s, cy - 3.5 * s, 26 * s, 5.5 * s, (float[4]){2.75 * s, 2.75 * s, 2.75 * s, 2.75 * s}, NULL,
+                       (style_t){.fill_color = RGB(0x50E3C2)});
+        draw_rectangle(base, cx - 18 * s, cy + 6.5 * s, 31 * s, 5.5 * s, (float[4]){2.75 * s, 2.75 * s, 2.75 * s, 2.75 * s}, NULL,
+                       (style_t){.fill_color = RGB(0xF5A623)});
+    }
+    else if (!strcmp(name, "pluto"))
+    {
+        draw_rectangle(base, cx - 19 * s, cy - 13 * s, 38 * s, 26 * s,
+                       (float[4]){4 * s, 4 * s, 4 * s, 4 * s}, NULL,
+                       (style_t){.fill_color = RGB(0xD8DCE6)});
+        draw_circle(base, cx, cy, 9.5 * s, (style_t){.fill_color = RGB(0x2C3444)});
+        draw_circle(base, cx, cy, 5 * s, (style_t){.fill_color = RGB(0x7B4DFF)});
+        draw_rectangle(base, cx + 9 * s, cy - 10 * s, 7 * s, 4 * s, (float[4]){1.5 * s, 1.5 * s, 1.5 * s, 1.5 * s}, NULL,
+                       (style_t){.fill_color = RGB(0xF2C14E)});
+    }
+    else
+    {
+        draw_circle(base, cx, cy, 15 * s, (style_t){.fill_color = RGB(0x00BFA5)});
+        draw_circle(base, cx, cy, 5.5 * s, (style_t){.fill_color = RGB(0xffffff)});
+    }
+}
+
 static void draw_icon(surface_t *base, float size, float x, float y, const char *text)
 {
     float scale = size / 60.0;
 
     draw_rectangle(base, x + 5 * scale, y + 5 * scale, size - 10 * scale, size - 10 * scale, (float[4]){10, 10, 10, 10}, NULL, (style_t){
-        fill_color : RGB(0xFF00BFA5),
-        stroke_color : ARGB(0x2FB2B2B2),
-        stroke_width : 1,
+        .fill_color = ARGB(0x551C1822),
+        .stroke_color = ARGB(0x24FFFFFF),
+        .stroke_width = 1,
     });
 
-    draw_text(base, x + 15 * scale, y + 5 * scale + size / 2 - (10 + 2) * scale, text, scale, RGB(0xffffff));
+    draw_app_icon(base, text, x + size / 2, y + size / 2, scale);
 }
 
 static float calc(int dis)
@@ -129,7 +205,8 @@ void dock(surface_t *base, int m_x, int m_y)
 int main(int argc, char **argv)
 {
     do_wm_init();
-    window_t *win = wm_window_create(0, 480 - H, W, H, ARGB(0));
+
+    window_t *win = wm_window_create_ex(0, 480 - H, W, H, ARGB(0), "dock", 0);
     wm_window_event_mask_set(win, WM_ABS_EVENT | WM_MOUSEBUTTONDOWN_EVENT | WM_MOUSE_OUT_EVENT);
     wm_window_show(win);
     surface_t *base = surface_alloc(W, H);
@@ -147,6 +224,14 @@ int main(int argc, char **argv)
 
         int ret = wm_window_poll_event(win, &e, &timeout);
         // printf("WM_FLUSH_EVENT %d %d\n", pos_x, pos_y);
+
+        if (ret < 0)
+            break;
+
+        if (ret > 0 && e.type == WM_CLOSE_EVENT)
+        {
+            break;
+        }
 
         if (ret == 0)
         {
@@ -202,5 +287,7 @@ int main(int argc, char **argv)
             wm_window_update(win);
         }
     }
+
+    wm_window_destory(win);
     return 0;
 }

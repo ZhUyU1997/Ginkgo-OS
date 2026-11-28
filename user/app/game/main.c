@@ -89,7 +89,19 @@ void game_mine_sweeper(window_t *win)
         while (1)
         {
             wm_event_t e;
-            wm_window_poll_event(win, &e, NULL);
+            int ret = wm_window_poll_event(win, &e, NULL);
+
+            if (ret <= 0)
+            {
+                wm_window_destory(win);
+                return;
+            }
+
+            if (e.type == WM_CLOSE_EVENT)
+            {
+                wm_window_destory(win);
+                return;
+            }
 
             if (WM_MOUSEBUTTONDOWN_EVENT == e.type)
             {
@@ -122,7 +134,7 @@ void game_mine_sweeper(window_t *win)
 int main(int argc, char **argv)
 {
     do_wm_init();
-    window_t *win = wm_window_create(200, 150, 200, 200, RGB(0xffffff));
+    window_t *win = wm_window_create_ex(200, 150, 200, 200, RGB(0xffffff), "game", WM_WINDOW_FLAG_DECORATED);
     wm_window_event_mask_set(win, WM_ABS_EVENT | WM_MOUSEBUTTONDOWN_EVENT);
     wm_window_show(win);
     game_mine_sweeper(win);
