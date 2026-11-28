@@ -46,18 +46,14 @@ Ginkgo OS（银杏操作系统）是一个从零实现的 **RISC-V 64 位（RV64
 ## 运行截图
 
 <p align="center">
-  <img src="docs/screenshots/apps.png" alt="Ginkgo OS 桌面、eyes 鼠标跟随、扫雷、PlutoSVG 相机运行截图" width="100%">
+  <img src="docs/screenshots/apps.png" alt="Ginkgo OS 1280×800 合并展示：eyes、扫雷、PlutoSVG、Dock" width="720">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" alt="Ginkgo OS 桌面交互演示：Dock 图标放大与 eyes 眼球跟随鼠标" width="720">
+  <img src="docs/screenshots/demo.gif" alt="Ginkgo OS 桌面、Dock、窗口最大化/还原/关闭演示" width="380">
 </p>
 
-| PlutoSVG 渲染 SVG | FlexLayout + 中文字体 |
-| :---: | :---: |
-| ![PlutoSVG 渲染相机 SVG](docs/screenshots/plutovg.png) | ![FlexLayout 渲染中文](docs/screenshots/flexlayout.png) |
-
-> 以上均为 QEMU 6.2 + virtio-gpu 的真实运行画面，鼠标与键盘通过 virtio-tablet / virtio-keyboard 输入。
+> 大屏合并展示为临时 **1280×800** 分辨率（源码默认 640×480）；交互动图来自实际运行画面（480×360），均使用 QEMU 6.2 + virtio-gpu。
 
 ---
 
@@ -70,7 +66,7 @@ Ginkgo OS（银杏操作系统）是一个从零实现的 **RISC-V 64 位（RV64
 - **VMO 与 IPC**：VMO 共享内存、slot 能力句柄、`ipc_call` / `ipc_return`，以及 futex、信号量、互斥锁。
 - **45 个系统调用**：进程/线程、VMO、IPC、时间、事件、FIFO、framebuffer 等。
 - **VFS + cpio**：virtio-blk 上的 cpio 根文件系统，用户态 `vfs_server` 提供文件服务。
-- **图形栈**：virtio-gpu framebuffer、用户态 `wm` 窗口管理器、gato surface/render、Dock 桌面。
+- **图形栈**：virtio-gpu framebuffer、用户态 `wm`、gato surface/render；圆角窗口 + 交通灯标题栏、最大化/关闭、Dock 图标与半透明底板。
 - **现代前端能力**：FlexLayout 布局、PlutoVG / PlutoSVG 矢量渲染、TrueType 中文字体、QuickJS 脚本示例。
 - **可测试**：`ut/` 内核单元测试，`make UT=1 qemu` 编译运行。
 
@@ -217,6 +213,10 @@ IPC 由内核对象和用户态客户端库共同实现：客户端通过 `ipc_c
 
 framebuffer 驱动基于 virtio-gpu，初始化 2D resource、attach backing、set scanout，并通过 transfer/flush 更新画面。用户态 `wm` 负责窗口树、事件分发和合成，`gato` 提供 surface 与绘图原语，Dock、eyes、扫雷、FlexLayout 和 PlutoSVG 示例都运行在这一层之上。
 
+### 窗口管理
+
+`wm` 为普通窗口绘制 10px 圆角与 1px 描边，内容裁剪到圆角内；标题栏左侧是红/绿交通灯（关闭/最大化），标题居中，拖动窗口只能从标题栏开始。关闭通过 `WM_CLOSE_EVENT` 通知客户端，客户端清理后调用 `wm_window_destory()` 确认；未确认时 WM 在 `WM_CLOSE_TIMEOUT_MS`（1s）后回收窗口。最大化由 WM 侧按比例缩放内容，并把鼠标坐标反向映射回应用坐标。Dock 使用无边框窗口，图标为无文字的矢量图形，item 使用半透明圆角底板。
+
 ---
 
 ## 代码规模
@@ -238,6 +238,7 @@ framebuffer 驱动基于 virtio-gpu，初始化 2D resource、attach backing、s
 - [x] framebuffer 与 virtio-gpu
 - [x] cpio + VFS + 用户态 `vfs_server`
 - [x] 用户态窗口管理器与 Dock
+- [x] 圆角窗口/描边、交通灯标题栏、最大化关闭与 Dock 图标
 - [ ] CFS 调度器
 - [ ] 线程退出与资源回收完善
 - [ ] 更完整的 POSIX 系统调用（`open` / `read` / `write` / `exec` / `waitpid` / `pipe` / `signal` / `socket` 等）
